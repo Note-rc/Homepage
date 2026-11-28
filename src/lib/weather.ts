@@ -1,3 +1,4 @@
+import { getLocale, intlLocale, t } from '@/i18n'
 import type { WeatherLocation } from '@/types/data'
 
 /**
@@ -20,13 +21,18 @@ import type { WeatherLocation } from '@/types/data'
 const FORECAST_API = 'https://api.open-meteo.com/v1/forecast'
 const GEOCODING_API = 'https://geocoding-api.open-meteo.com/v1/search'
 const REVERSE_GEOCODE_API = 'https://api.bigdatacloud.net/data/reverse-geocode-client'
-const IP_LOCATE_BACKUP_API = 'https://ipwho.is/?lang=zh-CN&fields=success,city,region,latitude,longitude,country_code'
+const IP_LOCATE_BACKUP_API = 'https://ipwho.is/'
 const DOMESTIC_IP_API = 'https://myip.ipip.net/json'
 const REQUEST_TIMEOUT_MS = 10_000
 /** 国内 IP 服务的超时；它只是"加分项"，慢了就直接用国际服务，别让用户久等 */
 const DOMESTIC_IP_TIMEOUT_MS = 5_000
 /** 预报天数：今天 + 之后 3 天 */
 const FORECAST_DAYS = 4
+
+/** 地名服务的返回语言：跟随界面语言 */
+function geoLanguage(): 'zh' | 'en' {
+  return getLocale() === 'zh' ? 'zh' : 'en'
+}
 
 /**
  * 位置来源：device 设备定位 | ip 按网络 IP 大致定位 | manual 用户手动选择的城市
@@ -160,8 +166,25 @@ export function forecastUrl(latitude: number, longitude: number): string {
   return `${FORECAST_API}?${params}`
 }
 
+/**
+ * Open-Meteo 官网预报页（带当前位置坐标），点击天气组件时新开标签页打开。
+ * 参数: latitude 纬度；longitude 经度
+ */
+export function openMeteoPageUrl(latitude: number, longitude: number): string {
+  const params = new URLSearchParams({
+    latitude: latitude.toFixed(4),
+    longitude: longitude.toFixed(4),
+    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+    wind_speed_unit: 'ms',
+    timezone: 'auto',
+    forecast_days: String(FORECAST_DAYS),
+  })
+  return `https://open-meteo.com/en/docs#${params}`
+}
+
 function num(value: unknown, field: string): number {
-  if (typeof value !== 'number' || Number.isNaN(value)) throw new Error(`天气数据缺少 ${field}`)
+  if (typeof value !== 'number' || Number.isNaN(value)) throw new Error(t('天气数据缺少 {field}', { field }))
   return value
 }
 
@@ -171,7 +194,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 /** 解析 Open-Meteo 的返回；字段缺失时抛出错误，避免界面显示 NaN */
 export function parseForecast(json: unknown, now = Date.now()): WeatherData {
-  if (!isObject(json) || !isObject(json.current) || !isObject(json.daily)) throw new Error('天气数据格式不正确')
+  if (!isObject(json) || !isObject(json.current) || !isObject(json.daily)) throw new Error(t('天气数据格式不正确'))
   const current = json.current
   const daily = json.daily
   const dates = Array.isArray(daily.time) ? (daily.time as unknown[]) : []
@@ -204,7 +227,7 @@ export function parseForecast(json: unknown, now = Date.now()): WeatherData {
 
 async function getJson(url: string, timeoutMs = REQUEST_TIMEOUT_MS): Promise<unknown> {
   const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), credentials: 'omit' })
-  if (!res.ok) throw new Error(`请求失败（${res.status}）`)
+  if (!res.ok) throw new Error(t('请求失败（{status}）', { status: res.status }))
   return res.json()
 }
 
@@ -213,65 +236,65 @@ export async function fetchWeather(latitude: number, longitude: number): Promise
   try {
     return parseForecast(await getJson(forecastUrl(latitude, longitude)))
   } catch (err) {
-    throw new Error(`获取天气失败：${err instanceof Error ? err.message : '未知错误'}`)
+    throw new Error(t('获取天气失败：{error}', { error: err instanceof Error ? err.message : t('未知错误') }))
   }
 }
 
-/** WMO 天气代码 → 中文描述和图标（晴天、少云在夜里显示月亮） */
+/** WMO 天气代码 → 当前界面语言的描述和图标（晴天、少云在夜里显示月亮） */
 export function describeWeather(code: number, isDay = true): { label: string; icon: string } {
   switch (code) {
     case 0:
-      return { label: '晴', icon: isDay ? '☀️' : '🌙' }
+      return { label: t('晴'), icon: isDay ? '☀️' : '🌙' }
     case 1:
-      return { label: '基本晴朗', icon: isDay ? '🌤️' : '🌙' }
+      return { label: t('基本晴朗'), icon: isDay ? '🌤️' : '🌙' }
     case 2:
-      return { label: '多云', icon: isDay ? '⛅' : '☁️' }
+      return { label: t('多云'), icon: isDay ? '⛅' : '☁️' }
     case 3:
-      return { label: '阴', icon: '☁️' }
+      return { label: t('阴'), icon: '☁️' }
     case 45:
     case 48:
-      return { label: '雾', icon: '🌫️' }
+      return { label: t('雾'), icon: '🌫️' }
     case 51:
     case 53:
     case 55:
-      return { label: '毛毛雨', icon: '🌦️' }
+      return { label: t('毛毛雨'), icon: '🌦️' }
     case 56:
     case 57:
-      return { label: '冻毛毛雨', icon: '🌧️' }
+      return { label: t('冻毛毛雨'), icon: '🌧️' }
     case 61:
-      return { label: '小雨', icon: '🌧️' }
+      return { label: t('小雨'), icon: '🌧️' }
     case 63:
-      return { label: '中雨', icon: '🌧️' }
+      return { label: t('中雨'), icon: '🌧️' }
     case 65:
-      return { label: '大雨', icon: '🌧️' }
+      return { label: t('大雨'), icon: '🌧️' }
     case 66:
     case 67:
-      return { label: '冻雨', icon: '🌧️' }
+      return { label: t('冻雨'), icon: '🌧️' }
     case 71:
-      return { label: '小雪', icon: '🌨️' }
+      return { label: t('小雪'), icon: '🌨️' }
     case 73:
-      return { label: '中雪', icon: '🌨️' }
+      return { label: t('中雪'), icon: '🌨️' }
     case 75:
-      return { label: '大雪', icon: '❄️' }
+      return { label: t('大雪'), icon: '❄️' }
     case 77:
-      return { label: '雪粒', icon: '🌨️' }
+      return { label: t('雪粒'), icon: '🌨️' }
     case 80:
-      return { label: '小阵雨', icon: '🌦️' }
+      return { label: t('小阵雨'), icon: '🌦️' }
     case 81:
-      return { label: '阵雨', icon: '🌧️' }
+      return { label: t('阵雨'), icon: '🌧️' }
     case 82:
-      return { label: '强阵雨', icon: '⛈️' }
+      return { label: t('强阵雨'), icon: '⛈️' }
     case 85:
-      return { label: '小阵雪', icon: '🌨️' }
+      return { label: t('小阵雪'), icon: '🌨️' }
     case 86:
-      return { label: '大阵雪', icon: '❄️' }
+      return { label: t('大阵雪'), icon: '❄️' }
     case 95:
-      return { label: '雷暴', icon: '⛈️' }
+      return { label: t('雷暴'), icon: '⛈️' }
     case 96:
     case 99:
-      return { label: '雷暴伴冰雹', icon: '⛈️' }
+      return { label: t('雷暴伴冰雹'), icon: '⛈️' }
     default:
-      return { label: '未知', icon: '🌡️' }
+      return { label: t('未知'), icon: '🌡️' }
   }
 }
 
@@ -282,15 +305,16 @@ export function windLevel(metersPerSecond: number): number {
   return BEAUFORT_LIMITS.filter((limit) => metersPerSecond >= limit).length
 }
 
-const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
+const WEEKDAYS_ZH = ['日', '一', '二', '三', '四', '五', '六']
 
 /** 预报里每一天的名称：今天 / 明天 / 后天 / 周几 */
 export function dayLabel(date: string, index: number): string {
-  if (index === 0) return '今天'
-  if (index === 1) return '明天'
-  if (index === 2) return '后天'
+  if (index === 0) return t('今天')
+  if (index === 1) return t('明天')
+  if (index === 2) return t('后天')
   const day = new Date(`${date}T00:00:00`)
-  return Number.isNaN(day.getTime()) ? date : `周${WEEKDAYS[day.getDay()]}`
+  if (Number.isNaN(day.getTime())) return date
+  return getLocale() === 'zh' ? `周${WEEKDAYS_ZH[day.getDay()]}` : day.toLocaleDateString(intlLocale(), { weekday: 'short' })
 }
 
 // ---------------------------------------------------------------------------
@@ -309,7 +333,7 @@ function nameFromGeocode(json: Record<string, unknown>): string {
 /** 坐标 → 城市名；失败返回 null（不影响天气，只是名称显示为「当前位置」） */
 export async function reverseGeocode(latitude: number, longitude: number): Promise<string | null> {
   try {
-    const params = new URLSearchParams({ latitude: String(latitude), longitude: String(longitude), localityLanguage: 'zh' })
+    const params = new URLSearchParams({ latitude: String(latitude), longitude: String(longitude), localityLanguage: geoLanguage() })
     const json = await getJson(`${REVERSE_GEOCODE_API}?${params}`)
     return isObject(json) ? nameFromGeocode(json) || null : null
   } catch {
@@ -357,11 +381,15 @@ export function pickCityByProvince(results: CityResult[], province: string): Cit
 async function geocodeChinaRegion(region: IpRegion): Promise<Place | null> {
   const name = region.city || region.province
   if (!name) return null
-  let results = await searchCities(name, 'CN')
+  // IP 服务返回的是中文地名，匹配省份时也要用中文的搜索结果，不能跟随界面语言
+  let results = await searchCities(name, 'CN', 'zh')
   // 港澳等地区在 Open-Meteo 里有自己的国家代码，限定 CN 搜不到时放开再搜一次
-  if (results.length === 0) results = await searchCities(name)
+  if (results.length === 0) results = await searchCities(name, undefined, 'zh')
   const hit = pickCityByProvince(results, region.province)
-  return hit ? { name, latitude: hit.latitude, longitude: hit.longitude, source: 'ip', countryCode: 'CN' } : null
+  if (!hit) return null
+  // 英文界面显示英文地名；查不到时仍用中文地名
+  const displayName = getLocale() === 'zh' ? name : ((await reverseGeocode(hit.latitude, hit.longitude)) ?? name)
+  return { name: displayName, latitude: hit.latitude, longitude: hit.longitude, source: 'ip', countryCode: 'CN' }
 }
 
 /**
@@ -381,9 +409,9 @@ async function locateByDomesticIp(): Promise<Place | null> {
 /** 国际 IP 归属地：BigDataCloud，失败时换 ipwho.is；用了 VPN 时看到的是 VPN 出口所在地 */
 async function locateByInternationalIp(): Promise<Place> {
   try {
-    const json = await getJson(`${REVERSE_GEOCODE_API}?localityLanguage=zh`)
+    const json = await getJson(`${REVERSE_GEOCODE_API}?localityLanguage=${geoLanguage()}`)
     if (isObject(json) && typeof json.latitude === 'number' && typeof json.longitude === 'number') {
-      const place: Place = { name: nameFromGeocode(json) || '当前位置', latitude: json.latitude, longitude: json.longitude, source: 'ip' }
+      const place: Place = { name: nameFromGeocode(json) || t('当前位置'), latitude: json.latitude, longitude: json.longitude, source: 'ip' }
       if (typeof json.countryCode === 'string' && json.countryCode) place.countryCode = json.countryCode.toUpperCase()
       return place
     }
@@ -391,17 +419,17 @@ async function locateByInternationalIp(): Promise<Place> {
     // 换备用服务
   }
   try {
-    const json = await getJson(IP_LOCATE_BACKUP_API)
+    const json = await getJson(`${IP_LOCATE_BACKUP_API}?lang=${getLocale() === 'zh' ? 'zh-CN' : 'en'}&fields=success,city,region,latitude,longitude,country_code`)
     if (isObject(json) && json.success !== false && typeof json.latitude === 'number' && typeof json.longitude === 'number') {
       const name = [json.city, json.region].find((v) => typeof v === 'string' && v) as string | undefined
-      const place: Place = { name: name ?? '当前位置', latitude: json.latitude, longitude: json.longitude, source: 'ip' }
+      const place: Place = { name: name ?? t('当前位置'), latitude: json.latitude, longitude: json.longitude, source: 'ip' }
       if (typeof json.country_code === 'string' && json.country_code) place.countryCode = json.country_code.toUpperCase()
       return place
     }
   } catch {
     // 下面统一报错
   }
-  throw new Error('无法确定位置：设备定位和 IP 定位都失败了，请在设置里手动选择城市')
+  throw new Error(t('无法确定位置：设备定位和 IP 定位都失败了，请在设置里手动选择城市'))
 }
 
 /**
@@ -420,13 +448,15 @@ export async function locateByIp(timeZone?: string): Promise<Place> {
 export function geolocationFailureReason(code: number, message: string, isMac: boolean): string {
   switch (code) {
     case 1:
-      return `没有定位权限（请在浏览器的网站设置和系统的位置权限里允许${isMac ? '，macOS：系统设置 → 隐私与安全性 → 定位服务' : ''}）`
+      return isMac
+        ? t('没有定位权限（请在浏览器的网站设置和系统的位置权限里允许，macOS：系统设置 → 隐私与安全性 → 定位服务）')
+        : t('没有定位权限（请在浏览器的网站设置和系统的位置权限里允许）')
     case 2:
-      return `暂时无法获取设备位置${message ? `（${message}）` : ''}`
+      return message ? t('暂时无法获取设备位置（{message}）', { message }) : t('暂时无法获取设备位置')
     case 3:
-      return '设备定位超时'
+      return t('设备定位超时')
     default:
-      return '设备定位失败'
+      return t('设备定位失败')
   }
 }
 
@@ -434,7 +464,7 @@ export function geolocationFailureReason(code: number, message: string, isMac: b
 function getDevicePosition(): Promise<{ latitude: number; longitude: number }> {
   return new Promise((resolve, reject) => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      reject(new Error('当前浏览器不支持设备定位'))
+      reject(new Error(t('当前浏览器不支持设备定位')))
       return
     }
     navigator.geolocation.getCurrentPosition(
@@ -450,13 +480,15 @@ function getDevicePosition(): Promise<{ latitude: number; longitude: number }> {
 export async function locateDevice(): Promise<PlaceResult> {
   try {
     const { latitude, longitude } = await getDevicePosition()
-    const name = (await reverseGeocode(latitude, longitude)) ?? '当前位置'
+    const name = (await reverseGeocode(latitude, longitude)) ?? t('当前位置')
     return { place: { name, latitude, longitude, source: 'device' } }
   } catch (err) {
-    const reason = err instanceof Error ? err.message : '设备定位失败'
+    const reason = err instanceof Error ? err.message : t('设备定位失败')
     const place = await locateByIp()
-    const vpn = looksLikeVpn(place) ? '。你的系统时区在中国，但网络 IP 在海外（可能开了 VPN），位置不准的话请在设置里指定城市' : ''
-    return { place, notice: `${reason}，已按网络 IP 大致定位${vpn}` }
+    const notice = looksLikeVpn(place)
+      ? t('{reason}，已按网络 IP 大致定位。你的系统时区在中国，但网络 IP 在海外（可能开了 VPN），位置不准的话请在设置里指定城市', { reason })
+      : t('{reason}，已按网络 IP 大致定位', { reason })
+    return { place, notice }
   }
 }
 
@@ -473,11 +505,11 @@ export function parseCitySearch(json: unknown): CityResult[] {
   return results
 }
 
-/** 按名称搜索城市（支持中文）；countryCode 是两位国家代码，传了就只在该国搜索 */
-export async function searchCities(query: string, countryCode?: string): Promise<CityResult[]> {
+/** 按名称搜索城市（支持中文）；countryCode 是两位国家代码，传了就只在该国搜索；language 是结果的语言，默认跟随界面语言 */
+export async function searchCities(query: string, countryCode?: string, language: 'zh' | 'en' = geoLanguage()): Promise<CityResult[]> {
   const name = query.trim()
   if (!name) return []
-  const params = new URLSearchParams({ name, count: '8', language: 'zh', format: 'json' })
+  const params = new URLSearchParams({ name, count: '8', language, format: 'json' })
   if (countryCode) params.set('countryCode', countryCode)
   return parseCitySearch(await getJson(`${GEOCODING_API}?${params}`))
 }

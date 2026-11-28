@@ -6,6 +6,7 @@ import {
   GRID_COLS,
   SIZE_PRESETS,
   defaultSize,
+  flowLayout,
   linkSizeOf,
   overlaps,
   pushDownOverlaps,
@@ -69,6 +70,97 @@ describe('pushDownOverlaps', () => {
     const result = pushDownOverlaps([a, b])
     expect(result[0]).toBe(a)
     expect(result[1]).toBe(b)
+  })
+})
+
+describe('flowLayout（整齐排列：行不用排满）', () => {
+  const row = (y: number, count: number, startX = 0) => Array.from({ length: count }, (_, i) => box(startX + i, y, 1, 1))
+
+  it('已经排好的布局原样不动，包括排满的行和没排满的行', () => {
+    const full = [...row(0, 12), ...row(1, 12), ...row(2, 5)]
+    expect(flowLayout(full)).toEqual(full)
+    const ragged = [...row(0, 5), ...row(1, 8), ...row(2, 1)]
+    expect(flowLayout(ragged)).toEqual(ragged)
+  })
+
+  it('上一行没排满，下一行的组件也不会补到上一行', () => {
+    const boxes = [...row(0, 3), box(0, 1, 2, 1), box(2, 1, 1, 1)]
+    expect(flowLayout(boxes)).toEqual(boxes)
+  })
+
+  it('拖到下面的空白处就是新的一行，起点靠左，不会留出空行', () => {
+    // 第 0 行只有 3 个，拖一个到 (9, 5)：紧接在第 0 行下面另起一行，而不是接在第 0 行后面
+    const result = flowLayout([...row(0, 3), box(9, 5, 1, 1)])
+    expect(result[3]).toEqual(box(0, 1, 1, 1))
+    expect(result.slice(0, 3)).toEqual(row(0, 3))
+  })
+
+  it('拖到同一行的空位上，会接在这一行最后一个组件后面', () => {
+    const result = flowLayout([...row(0, 3), box(9, 0, 1, 1)])
+    expect(result[3]).toEqual(box(3, 0, 1, 1))
+  })
+
+  it('删掉一个组件：同一行后面的补上空位，其他行不动', () => {
+    // 第 0 行原来是 a b c d，b 被拿走
+    const boxes = [box(0, 0, 1, 1), box(2, 0, 1, 1), box(3, 0, 1, 1), box(0, 1, 1, 1)]
+    expect(flowLayout(boxes)).toEqual([box(0, 0, 1, 1), box(1, 0, 1, 1), box(2, 0, 1, 1), box(0, 1, 1, 1)])
+  })
+
+  it('整行都空了才上移：中间空出来的行会被收起', () => {
+    const result = flowLayout([...row(0, 2), ...row(3, 2)])
+    expect(result.slice(2)).toEqual(row(1, 2))
+  })
+
+  it('往排满的行里插入一个组件，后面依次顶开，不会每行多出一个孤零零的组件', () => {
+    const inserted = [...row(0, 12), box(5, 0, 1, 1), ...row(1, 12)]
+    const result = flowLayout(inserted)
+    const rows = new Set(result.map((p) => p.y))
+    // 25 个 1×1 排成 12 + 12 + 1，共 3 行
+    expect([...rows].sort()).toEqual([0, 1, 2])
+    expect(result.filter((p) => p.y === 2)).toHaveLength(1)
+  })
+
+  it('往没排满的行里插入组件，不会影响下一行', () => {
+    const result = flowLayout([...row(0, 4), box(2, 0, 1, 1), ...row(1, 3)])
+    expect(result.filter((p) => p.y === 0)).toHaveLength(5)
+    expect(result.filter((p) => p.y === 1)).toEqual(row(1, 3))
+  })
+
+  it('一行放不下的宽组件折到下一行，行内其他组件不受影响', () => {
+    const result = flowLayout([...row(0, 10), box(10, 0, 3, 1)])
+    expect(result[10]).toEqual(box(0, 1, 3, 1))
+  })
+
+  it('高组件旁边的行绕开它，高组件下面的新行不会挤进它旁边的空位', () => {
+    const tall = box(0, 0, 3, 3)
+    // 第 0 行：高组件 + 两个小的；第 1 行紧贴着它右边；第 3 行在它的正下方
+    const boxes = [tall, box(3, 0, 1, 1), box(3, 1, 1, 1), box(0, 3, 1, 1)]
+    expect(flowLayout(boxes)).toEqual(boxes)
+    // 把最后一个拖得更靠下：仍然在高组件的正下方，而不是挤到它右边的空位里
+    expect(flowLayout([tall, box(3, 0, 1, 1), box(7, 8, 1, 1)])[2]).toEqual(box(0, 3, 1, 1))
+  })
+
+  it('结果和输入的顺序一一对应，不依赖输入顺序', () => {
+    const boxes = [box(4, 2, 1, 1), box(0, 0, 1, 1), box(1, 0, 2, 1), box(0, 2, 1, 1)]
+    expect(flowLayout(boxes)).toEqual([box(1, 1, 1, 1), box(0, 0, 1, 1), box(1, 0, 2, 1), box(0, 1, 1, 1)])
+  })
+
+  it('随机布局：排完不重叠、不越界，再排一次不变', () => {
+    let seed = 7
+    const rand = (n: number) => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff
+      return seed % n
+    }
+    for (let round = 0; round < 200; round++) {
+      const boxes = Array.from({ length: 1 + rand(25) }, () => {
+        const w = 1 + rand(4)
+        return box(rand(GRID_COLS - w + 1), rand(8), w, 1 + rand(3))
+      })
+      const once = flowLayout(boxes)
+      expect(noOverlap(once.map((layout) => ({ layout })))).toBe(true)
+      expect(once.every((p) => p.x >= 0 && p.x + p.w <= GRID_COLS)).toBe(true)
+      expect(flowLayout(once)).toEqual(once)
+    }
   })
 })
 

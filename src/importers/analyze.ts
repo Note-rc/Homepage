@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { isAppData, sanitizeAppData } from '@/lib/appData'
 import type { AppData } from '@/types/data'
 import { bookmarksToImportDocument, isNetscapeHtml, parseNetscapeHtml, type BookmarkNode } from './bookmarks'
@@ -35,7 +36,7 @@ export function analyzeBookmarkTree(roots: BookmarkNode[], source: string): Pars
   if (skipped > 0) {
     const issue: ImportIssue = {
       path: 'bookmarks',
-      message: `已跳过 ${skipped} 个非网页书签（javascript:、chrome:// 等）`,
+      message: t('已跳过 {count} 个非网页书签（javascript:、chrome:// 等）', { count: skipped }),
       level: 'warning',
     }
     result.issues.unshift(issue)
@@ -50,11 +51,11 @@ export function analyzeBookmarkTree(roots: BookmarkNode[], source: string): Pars
  */
 export function analyzeInput(input: string): AnalyzeResult {
   const trimmed = input.trim()
-  if (!trimmed) return { format: 'unknown', result: null, fatal: '内容为空' }
+  if (!trimmed) return { format: 'unknown', result: null, fatal: t('内容为空') }
 
   if (trimmed.startsWith('<')) {
     if (!isNetscapeHtml(trimmed)) {
-      return { format: 'unknown', result: null, fatal: '看起来是 HTML，但不是浏览器导出的书签文件' }
+      return { format: 'unknown', result: null, fatal: t('看起来是 HTML，但不是浏览器导出的书签文件') }
     }
     const roots = parseNetscapeHtml(trimmed)
     return { format: 'netscape', result: analyzeBookmarkTree(roots, 'bookmarks-html') }
@@ -80,14 +81,14 @@ export function analyzeInput(input: string): AnalyzeResult {
   return {
     format: 'unknown',
     result: null,
-    fatal:
-      '无法识别的数据格式。支持：homepage-import/v1 文档、Homely Links JSON、浏览器书签 HTML、本应用的完整备份。' +
-      '其他来源的数据可以用「AI 导入助手」转换。',
+    fatal: t(
+      '无法识别的数据格式。支持：homepage-import/v1 文档、Homely Links JSON、浏览器书签 HTML、本应用的完整备份。其他来源的数据可以用「AI 导入助手」转换。',
+    ),
   }
 }
 
 /** 把解析问题格式化成可以直接粘贴给 AI 的文本 */
 export function formatIssuesForAi(issues: ImportIssue[]): string {
-  const lines = issues.map((i) => `- [${i.level === 'error' ? '错误' : '警告'}] ${i.path}: ${i.message}`)
+  const lines = issues.map((i) => `- [${i.level === 'error' ? t('错误') : t('警告')}] ${i.path}: ${i.message}`)
   return lines.join('\n')
 }

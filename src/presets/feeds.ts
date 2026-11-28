@@ -1,4 +1,6 @@
+import { getLocale } from '@/i18n'
 import { urlKey } from '@/lib/url'
+import { FEED_CATEGORIES_EN, FEED_DESCS_EN, FEED_TITLES_EN } from './localized'
 
 /**
  * 常用 RSS 订阅预设。
@@ -108,13 +110,28 @@ export const FEED_PRESETS: FeedPreset[] = [
   { id: 'css-tricks', title: 'CSS-Tricks', desc: '前端与 CSS 技巧', feedUrl: 'https://css-tricks.com/feed/', siteUrl: 'https://css-tricks.com', category: 'product', keywords: ['css'] },
 ]
 
-/** 搜索订阅预设：标题、介绍、别名、网址任一包含关键词即命中；可再按分类过滤 */
+/** 订阅预设在当前界面语言下的名称 */
+export function feedTitle(preset: FeedPreset): string {
+  return (getLocale() === 'en' && FEED_TITLES_EN[preset.id]) || preset.title
+}
+
+/** 订阅预设在当前界面语言下的介绍 */
+export function feedDesc(preset: FeedPreset): string {
+  return (getLocale() === 'en' && FEED_DESCS_EN[preset.id]) || preset.desc
+}
+
+/** 订阅分类在当前界面语言下的名称 */
+export function feedCategoryLabel(category: FeedCategory): string {
+  return (getLocale() === 'en' && FEED_CATEGORIES_EN[category.id]) || category.label
+}
+
+/** 搜索订阅预设：标题、介绍（中英文）、别名、网址任一包含关键词即命中；可再按分类过滤 */
 export function searchFeedPresets(query: string, category?: string): FeedPreset[] {
   const q = query.trim().toLowerCase()
   return FEED_PRESETS.filter((preset) => {
     if (category && preset.category !== category) return false
     if (!q) return true
-    const haystack = [preset.title, preset.desc, preset.feedUrl, ...(preset.keywords ?? [])].join('\n').toLowerCase()
+    const haystack = [preset.title, preset.desc, FEED_TITLES_EN[preset.id], FEED_DESCS_EN[preset.id], preset.feedUrl, ...(preset.keywords ?? [])].join('\n').toLowerCase()
     return haystack.includes(q)
   })
 }

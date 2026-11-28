@@ -1,3 +1,4 @@
+import { initLocale } from '@/i18n/preference'
 import { runSync } from '@/sync/engine'
 import { createDefaultDeps } from '@/sync/runtime'
 
@@ -15,7 +16,11 @@ export default defineBackground(() => {
   let lastEngineWrite = 0
 
   const deps = createDefaultDeps({ onSave: (updatedAt) => (lastEngineWrite = updatedAt) })
-  const run = () => runSync(deps, { only: ['gist', 'webdav'] })
+  // 同步失败的原因会存进状态、显示在界面上，所以每次同步前先读一遍用户选的界面语言
+  const run = async () => {
+    await initLocale()
+    return runSync(deps, { only: ['gist', 'webdav'] })
+  }
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || !changes.appData) return

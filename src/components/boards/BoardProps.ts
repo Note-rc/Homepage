@@ -1,6 +1,6 @@
 import type { Page, Widget } from '@/types/data'
 
-/** 两种布局方式：flow 整齐排列（像手机桌面，连续重排），free 自由摆放（保留空隙） */
+/** 两种布局方式：flow 整齐排列（每行靠左，空位自动补上，一行不用排满），free 自由摆放（保留空隙） */
 export type LayoutMode = 'flow' | 'free'
 
 export interface BoardProps {

@@ -1,0 +1,15 @@
+{
+  "format": "homepage-import/v1",
+  "meta": { "source": "homely", "note": "All links flattened into single links" },
+  "pages": [
+    {
+      "title": "All links",
+      "widgets": [
+        { "type": "link", "title": "Google", "url": "https://www.google.com", "openInNewTab": true, "tags": ["Search"] },
+        { "type": "link", "title": "Maps", "url": "https://maps.google.com", "tags": ["Search", "Google family"] },
+        { "type": "link", "title": "Translate", "url": "https://translate.google.com", "openInNewTab": true, "tags": ["Search", "Google family", "Tools"] },
+        { "type": "link", "title": "GitHub", "url": "https://github.com", "tags": ["Development"] }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useT } from '@/i18n/react'
 import { livePages } from '@/lib/appData'
 import { GRID_MARGIN, GRID_MAX_WIDTH } from '@/lib/layout'
 import { toastUndoable } from '@/lib/undoToast'
@@ -28,6 +29,7 @@ export interface PageBoardProps {
 }
 
 export function PageBoard({ page, onAdd, onImport }: PageBoardProps) {
+  const t = useT()
   const editMode = useAppStore((s) => s.editMode)
   const setEditMode = useAppStore((s) => s.setEditMode)
   const layoutMode = useAppStore((s) => s.data.settings.layoutMode ?? 'flow')
@@ -71,16 +73,16 @@ export function PageBoard({ page, onAdd, onImport }: PageBoardProps) {
   const onJoinGroup = (e: React.MouseEvent<HTMLElement>) => {
     const ids = [...selected]
     const groups = widgets.filter((w) => w.type === 'linkGroup')
-    const entries: ContextMenuEntry[] = [{ type: 'header', label: '加入链接组' }]
-    if (groups.length === 0) entries.push({ label: '当前页面还没有链接组', disabled: true, onSelect: () => {} })
+    const entries: ContextMenuEntry[] = [{ type: 'header', label: t('加入链接组') }]
+    if (groups.length === 0) entries.push({ label: t('当前页面还没有链接组'), disabled: true, onSelect: () => {} })
     for (const group of groups) {
       const name = widgetLabel(group)
       entries.push({
         label: name,
         onSelect: () => {
           const { added, skipped } = addToGroup(page.id, group.id, ids)
-          if (added === 0) return toast(`所选链接都已经在「${name}」里了`)
-          toastUndoable(skipped > 0 ? `（另有 ${skipped} 个已在组里，已跳过）` : '')
+          if (added === 0) return toast(t('所选链接都已经在「{name}」里了', { name }))
+          toastUndoable(skipped > 0 ? t('（另有 {count} 个已在组里，已跳过）', { count: skipped }) : '')
           clearSelection()
         },
       })
@@ -92,8 +94,8 @@ export function PageBoard({ page, onAdd, onImport }: PageBoardProps) {
     const ids = [...selected]
     // 页面列表在点击时才读取，不订阅它
     const others = livePages(useAppStore.getState().data).filter((p) => p.id !== page.id)
-    const entries: ContextMenuEntry[] = [{ type: 'header', label: '移动到页面' }]
-    if (others.length === 0) entries.push({ label: '没有其他页面', disabled: true, onSelect: () => {} })
+    const entries: ContextMenuEntry[] = [{ type: 'header', label: t('移动到页面') }]
+    if (others.length === 0) entries.push({ label: t('没有其他页面'), disabled: true, onSelect: () => {} })
     for (const target of others) {
       entries.push({
         label: target.title,
@@ -111,14 +113,14 @@ export function PageBoard({ page, onAdd, onImport }: PageBoardProps) {
   const onBoardContextMenu = (e: React.MouseEvent) => {
     if (e.defaultPrevented) return
     showContextMenu(e, [
-      { label: '添加组件…', onSelect: onAdd },
-      { label: '导入数据…', onSelect: onImport },
+      { label: t('添加组件…'), onSelect: onAdd },
+      { label: t('导入数据…'), onSelect: onImport },
       { type: 'divider' },
-      { label: editMode ? '完成布局调整' : '调整布局（拖动 / 自由缩放）', onSelect: () => setEditMode(!editMode) },
+      { label: editMode ? t('完成布局调整') : t('调整布局（拖动 / 自由缩放）'), onSelect: () => setEditMode(!editMode) },
       { type: 'divider' },
-      { type: 'header', label: '布局方式' },
-      { label: '整齐排列（自动靠拢）', checked: layoutMode === 'flow', onSelect: () => updateSettings({ layoutMode: 'flow' }) },
-      { label: '自由摆放（保留空隙）', checked: layoutMode === 'free', onSelect: () => updateSettings({ layoutMode: 'free' }) },
+      { type: 'header', label: t('布局方式') },
+      { label: t('整齐排列（每行靠左，可另起一行）'), checked: layoutMode === 'flow', onSelect: () => updateSettings({ layoutMode: 'flow' }) },
+      { label: t('自由摆放（保留空隙）'), checked: layoutMode === 'free', onSelect: () => updateSettings({ layoutMode: 'free' }) },
     ])
   }
 
@@ -129,13 +131,13 @@ export function PageBoard({ page, onAdd, onImport }: PageBoardProps) {
           <div className="empty-mark" aria-hidden="true">
             <Icon name="plus" size={22} />
           </div>
-          <div className="empty-title">「{page.title}」还是空的</div>
-          <div className="empty-desc">添加常用网站，或把 Homely、浏览器书签导入进来</div>
+          <div className="empty-title">{t('「{title}」还是空的', { title: page.title })}</div>
+          <div className="empty-desc">{t('添加常用网站，或把 Homely、浏览器书签导入进来')}</div>
           <div className="empty-actions">
             <Button variant="primary" onClick={onAdd}>
-              添加常用网站
+              {t('添加常用网站')}
             </Button>
-            <Button onClick={onImport}>导入数据</Button>
+            <Button onClick={onImport}>{t('导入数据')}</Button>
           </div>
         </div>
       </div>
@@ -148,20 +150,20 @@ export function PageBoard({ page, onAdd, onImport }: PageBoardProps) {
         <div className="edit-hint">
           <span className="edit-hint-title">
             <span className="edit-hint-dot" aria-hidden="true" />
-            编辑布局
+            {t('编辑布局')}
           </span>
-          <span className="edit-hint-text">拖动调整位置 · 拖右下角缩放 · 点选单链接可批量合并、加入链接组、移动或删除 · 右键查看更多</span>
+          <span className="edit-hint-text">{t('拖动调整位置（拖到下方空白处就是新的一行）· 拖右下角缩放 · 点选单链接可批量合并、加入链接组、移动或删除 · 右键查看更多')}</span>
           <div className="segmented">
             <button type="button" className={layoutMode === 'flow' ? 'is-active' : ''} onClick={() => updateSettings({ layoutMode: 'flow' })}>
-              整齐排列
+              {t('整齐排列')}
             </button>
             <button type="button" className={layoutMode === 'free' ? 'is-active' : ''} onClick={() => updateSettings({ layoutMode: 'free' })}>
-              自由摆放
+              {t('自由摆放')}
             </button>
           </div>
           <Button variant="primary" size="sm" onClick={() => setEditMode(false)}>
             <Icon name="check" size={14} />
-            完成
+            {t('完成')}
           </Button>
         </div>
       )}
@@ -180,10 +182,10 @@ export function PageBoard({ page, onAdd, onImport }: PageBoardProps) {
 
         {editMode && selected.size >= 1 && (
           <div className="select-bar">
-            <span>已选 {selected.size} 个单链接</span>
+            <span>{t('已选 {count} 个单链接', { count: selected.size })}</span>
             {selected.size >= 2 && (
               <>
-                <TextField value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder="新链接组名称" />
+                <TextField value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder={t('新链接组名称')} />
                 <Button
                   variant="primary"
                   size="sm"
@@ -193,15 +195,15 @@ export function PageBoard({ page, onAdd, onImport }: PageBoardProps) {
                     setGroupName('')
                   }}
                 >
-                  合并为新链接组
+                  {t('合并为新链接组')}
                 </Button>
               </>
             )}
             <Button size="sm" onClick={onJoinGroup}>
-              加入已有链接组
+              {t('加入已有链接组')}
             </Button>
             <Button size="sm" onClick={onMoveToPage}>
-              移到页面
+              {t('移到页面')}
             </Button>
             <Button
               size="sm"
@@ -211,10 +213,10 @@ export function PageBoard({ page, onAdd, onImport }: PageBoardProps) {
                 clearSelection()
               }}
             >
-              删除
+              {t('删除')}
             </Button>
             <Button size="sm" onClick={clearSelection}>
-              取消选择
+              {t('取消选择')}
             </Button>
           </div>
         )}

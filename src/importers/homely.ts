@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { IMPORT_FORMAT } from '@/types/import'
 
 /**
@@ -82,7 +83,7 @@ export function homelyToImportDocument(value: unknown): Obj | null {
   }
   return {
     format: IMPORT_FORMAT,
-    meta: { source: 'homely', note: '保持原结构' },
-    pages: [{ title: '首页', widgets }],
+    meta: { source: 'homely', note: t('保持原结构') },
+    pages: [{ title: t('首页'), widgets }],
   }
 }

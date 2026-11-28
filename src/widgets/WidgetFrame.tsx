@@ -4,12 +4,14 @@ import { Icon } from '@/components/basic/Icon'
 import { Modal } from '@/components/basic/Modal'
 import { toast } from '@/components/basic/Toast'
 import { GroupEditorDialog } from '@/components/GroupEditorDialog'
+import { useT } from '@/i18n/react'
 import { LinkForm } from '@/components/LinkForm'
 import { livePages } from '@/lib/appData'
 import { justDragged } from '@/lib/dragGuard'
-import { SIZE_PRESETS, defaultSize, linkSizeOf } from '@/lib/layout'
+import { SIZE_PRESETS, defaultSize, linkSizeOf, sizePresetLabel } from '@/lib/layout'
 import { copyText, openUrl } from '@/lib/navigate'
 import { toastUndoable } from '@/lib/undoToast'
+import { openMeteoPageUrl } from '@/lib/weather'
 import { requestWidgetRefresh } from '@/lib/widgetEvents'
 import { widgetLabel } from '@/lib/widgets'
 import { useAppStore } from '@/store/useAppStore'
@@ -49,6 +51,7 @@ export interface WidgetFrameProps {
 }
 
 function WidgetFrameImpl({ widget, pageId, editMode, selected, onToggleSelect }: WidgetFrameProps) {
+  const t = useT()
   const updateWidget = useAppStore((s) => s.updateWidget)
   const removeWidgets = useAppStore((s) => s.removeWidgets)
   const moveWidget = useAppStore((s) => s.moveWidget)
@@ -68,7 +71,7 @@ function WidgetFrameImpl({ widget, pageId, editMode, selected, onToggleSelect }:
   const joinGroup = (groupId: string, groupTitle: string) => {
     const { added } = addToGroup(pageId, groupId, [widget.id])
     if (added > 0) toastUndoable()
-    else toast(`「${groupTitle}」里已经有这个链接了`, 'info')
+    else toast(t('「{title}」里已经有这个链接了', { title: groupTitle }), 'info')
   }
 
   /** 右键菜单：按组件类型给出打开、编辑、大小、布局、删除 */
@@ -78,47 +81,57 @@ function WidgetFrameImpl({ widget, pageId, editMode, selected, onToggleSelect }:
     if (widget.type === 'link') {
       const { url, openInNewTab } = widget.props
       entries.push(
-        { label: '打开', onSelect: () => openUrl(url, !!openInNewTab) },
-        { label: '在新标签页打开', onSelect: () => openUrl(url, true) },
+        { label: t('打开'), onSelect: () => openUrl(url, !!openInNewTab) },
+        { label: t('在新标签页打开'), onSelect: () => openUrl(url, true) },
         {
-          label: '复制链接',
-          onSelect: async () => toast((await copyText(url)) ? '已复制链接' : '复制失败', 'info'),
+          label: t('复制链接'),
+          onSelect: async () => toast((await copyText(url)) ? t('已复制链接') : t('复制失败'), 'info'),
         },
         { type: 'divider' },
       )
     }
 
-    entries.push({ label: widget.type === 'link' || widget.type === 'linkGroup' ? '编辑…' : '设置…', onSelect: () => setDialog(true) })
-    if (widget.type === 'linkGroup') entries.push({ label: '展开为单链接', onSelect: requestExplode })
+    entries.push({ label: widget.type === 'link' || widget.type === 'linkGroup' ? t('编辑…') : t('设置…'), onSelect: () => setDialog(true) })
+    if (widget.type === 'linkGroup') entries.push({ label: t('展开为单链接'), onSelect: requestExplode })
     if (widget.type === 'link') {
       // 菜单打开时才读取链接组列表：订阅整个页面会让每个组件在任何数据变化时都重新渲染
       const groups = (useAppStore.getState().data.pages.find((p) => p.id === pageId)?.widgets ?? []).filter(
         (w) => !w.deleted && w.type === 'linkGroup',
       )
       if (groups.length > 0) {
-        entries.push({ type: 'divider' }, { type: 'header', label: '加入链接组' })
+        entries.push({ type: 'divider' }, { type: 'header', label: t('加入链接组') })
         for (const group of groups) {
           const name = widgetLabel(group)
           entries.push({ label: name, onSelect: () => joinGroup(group.id, name) })
         }
       }
     }
-    if (widget.type === 'rss') entries.push({ label: '立即刷新', onSelect: () => requestWidgetRefresh(widget.id) })
+    if (widget.type === 'rss') entries.push({ label: t('立即刷新'), onSelect: () => requestWidgetRefresh(widget.id) })
     if (widget.type === 'weather') {
-      entries.push({ label: widget.props.location ? '立即刷新' : '重新定位并刷新', onSelect: () => requestWidgetRefresh(widget.id) })
+      const loc = widget.props.location
+      entries.push(
+        {
+          label: t('在 Open-Meteo 打开'),
+          onSelect: () => {
+            // 设置里有手动城市就用它；否则打开官网首页（运行中的定位结果在组件内部）
+            openUrl(loc ? openMeteoPageUrl(loc.latitude, loc.longitude) : 'https://open-meteo.com/', true)
+          },
+        },
+        { label: widget.props.location ? t('立即刷新') : t('重新定位并刷新'), onSelect: () => requestWidgetRefresh(widget.id) },
+      )
     }
     if (widget.type === 'todo' && widget.props.items.some((i) => i.done)) {
       entries.push({
-        label: '清除已完成',
+        label: t('清除已完成'),
         onSelect: () =>
           updateWidget(pageId, widget.id, (w) => (w.type === 'todo' ? { ...w, props: { ...w.props, items: w.props.items.filter((i) => !i.done) } } : w)),
       })
     }
 
-    entries.push({ type: 'divider' }, { type: 'header', label: '大小' })
+    entries.push({ type: 'divider' }, { type: 'header', label: t('大小') })
     for (const preset of SIZE_PRESETS[widget.type]) {
       entries.push({
-        label: preset.label,
+        label: sizePresetLabel(preset, t),
         checked: preset.w === widget.layout.w && preset.h === widget.layout.h,
         onSelect: () => resizeWidget(pageId, widget.id, preset),
       })
@@ -127,7 +140,7 @@ function WidgetFrameImpl({ widget, pageId, editMode, selected, onToggleSelect }:
     // 页面列表在打开菜单时才读取：订阅整个页面列表会让每个组件在任何数据变化时都重新渲染
     const otherPages = livePages(useAppStore.getState().data).filter((p) => p.id !== pageId)
     if (otherPages.length > 0) {
-      entries.push({ type: 'divider' }, { type: 'header', label: '移动到页面' })
+      entries.push({ type: 'divider' }, { type: 'header', label: t('移动到页面') })
       for (const target of otherPages) {
         entries.push({
           label: target.title,
@@ -140,8 +153,8 @@ function WidgetFrameImpl({ widget, pageId, editMode, selected, onToggleSelect }:
 
     entries.push(
       { type: 'divider' },
-      { label: editMode ? '完成布局调整' : '调整布局（拖动 / 自由缩放）', onSelect: () => setEditMode(!editMode) },
-      { label: '删除', danger: true, onSelect: requestRemove },
+      { label: editMode ? t('完成布局调整') : t('调整布局（拖动 / 自由缩放）'), onSelect: () => setEditMode(!editMode) },
+      { label: t('删除'), danger: true, onSelect: requestRemove },
     )
     return entries
   }
@@ -167,7 +180,7 @@ function WidgetFrameImpl({ widget, pageId, editMode, selected, onToggleSelect }:
       content = <RssWidget widget={widget} editMode={editMode} />
       break
     case 'weather':
-      content = <WeatherWidget widget={widget} />
+      content = <WeatherWidget widget={widget} editMode={editMode} />
       break
   }
 
@@ -196,14 +209,14 @@ function WidgetFrameImpl({ widget, pageId, editMode, selected, onToggleSelect }:
       {editMode && (
         <div className="widget-tools no-drag">
           {widget.type === 'linkGroup' && (
-            <button type="button" title="展开为单链接" aria-label="展开为单链接" onClick={requestExplode}>
+            <button type="button" title={t('展开为单链接')} aria-label={t('展开为单链接')} onClick={requestExplode}>
               <Icon name="expand" size={13} />
             </button>
           )}
-          <button type="button" title="编辑" aria-label="编辑" onClick={() => setDialog(true)}>
+          <button type="button" title={t('编辑')} aria-label={t('编辑')} onClick={() => setDialog(true)}>
             <Icon name="pencil" size={13} />
           </button>
-          <button type="button" title="删除" aria-label="删除" className="widget-tool-danger" onClick={requestRemove}>
+          <button type="button" title={t('删除')} aria-label={t('删除')} className="widget-tool-danger" onClick={requestRemove}>
             <Icon name="close" size={14} />
           </button>
         </div>
@@ -215,7 +228,7 @@ function WidgetFrameImpl({ widget, pageId, editMode, selected, onToggleSelect }:
       )}
 
       {dialog && widget.type === 'link' && (
-        <Modal title="编辑链接" onClose={() => setDialog(false)} width={480}>
+        <Modal title={t('编辑链接')} onClose={() => setDialog(false)} width={480}>
           <LinkForm
             initial={widget.props}
             allowSize

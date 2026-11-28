@@ -9,5 +9,6 @@ export default defineConfig({
     // 书签 HTML 解析用到 DOMParser
     environment: 'jsdom',
     include: ['tests/**/*.test.ts'],
+    setupFiles: ['tests/setup.ts'],
   },
 })

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useT } from '@/i18n/react'
 import { getEngine } from '@/lib/engines'
 import { buildSearchIndex, searchEntries } from '@/lib/search'
 import { hostOf } from '@/lib/url'
@@ -19,6 +20,7 @@ function open(url: string, newTab: boolean) {
 }
 
 export function SearchPalette({ onClose }: SearchPaletteProps) {
+  const t = useT()
   const data = useAppStore((s) => s.data)
   const setActivePage = useAppStore((s) => s.setActivePage)
   const [query, setQuery] = useState('')
@@ -46,12 +48,12 @@ export function SearchPalette({ onClose }: SearchPaletteProps) {
   }
 
   return (
-    <Modal title="搜索" onClose={onClose} width={620} position="top" hideHeader>
+    <Modal title={t('搜索')} onClose={onClose} width={620} position="top" hideHeader>
       <input
         className="palette-input"
         autoFocus
         value={query}
-        placeholder="搜索已保存的链接（名称、网址、标签、分组），回车打开，⌘/Ctrl+回车在新标签页打开"
+        placeholder={t('搜索已保存的链接（名称、网址、标签、分组），回车打开，⌘/Ctrl+回车在新标签页打开')}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return
@@ -87,7 +89,7 @@ export function SearchPalette({ onClose }: SearchPaletteProps) {
                 setActivePage(entry.pageId)
                 onClose()
               }}
-              title="跳转到所在页面"
+              title={t('跳转到所在页面')}
             >
               {entry.groupTitle ? `${entry.pageTitle} · ${entry.groupTitle}` : entry.pageTitle}
             </span>
@@ -104,12 +106,12 @@ export function SearchPalette({ onClose }: SearchPaletteProps) {
             </span>
             <span className="palette-main">
               <span className="palette-title">
-                用 {engine.label} 搜索「{query.trim()}」
+                {t('用 {engine} 搜索「{query}」', { engine: engine.label, query: query.trim() })}
               </span>
             </span>
           </button>
         )}
-        {total === 0 && <div className="muted palette-empty">还没有保存任何链接</div>}
+        {total === 0 && <div className="muted palette-empty">{t('还没有保存任何链接')}</div>}
       </div>
     </Modal>
   )

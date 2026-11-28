@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { t } from '@/i18n'
 import { fetchFeed, type FeedItem } from '@/lib/feed'
 import { hasOriginPermission, onPermissionsChanged, requestOriginPermission } from '@/lib/permissions'
 import { onWidgetRefresh } from '@/lib/widgetEvents'
@@ -111,7 +112,7 @@ export function useFeed(widgetId: string, feedUrl: string, refreshMinutes: numbe
         setState({ loaded: true, items: fresh.items, feedTitle: fresh.title, fetchedAt: fresh.fetchedAt, refreshing: false, needPermission: false })
       } catch (err) {
         if (gen !== generation.current) return
-        const message = err instanceof Error ? err.message : '获取失败'
+        const message = err instanceof Error ? err.message : t('获取失败')
         setState((s) => ({ ...s, loaded: true, refreshing: false, error: message }))
       }
     },

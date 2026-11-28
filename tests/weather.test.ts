@@ -7,6 +7,7 @@ import {
   isChinaTimezone,
   locateByIp,
   looksLikeVpn,
+  openMeteoPageUrl,
   parseCitySearch,
   parseForecast,
   parseIpipRegion,
@@ -50,6 +51,17 @@ describe('forecastUrl', () => {
     expect(url.searchParams.get('wind_speed_unit')).toBe('ms')
     expect(url.searchParams.get('timezone')).toBe('auto')
     expect(url.searchParams.get('forecast_days')).toBe('4')
+  })
+})
+
+describe('openMeteoPageUrl', () => {
+  it('打开官网文档页并带上当前位置坐标', () => {
+    const url = new URL(openMeteoPageUrl(31.23, 121.47))
+    expect(url.origin + url.pathname).toBe('https://open-meteo.com/en/docs')
+    const params = new URLSearchParams(url.hash.slice(1))
+    expect(params.get('latitude')).toBe('31.2300')
+    expect(params.get('longitude')).toBe('121.4700')
+    expect(params.get('timezone')).toBe('auto')
   })
 })
 

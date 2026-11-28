@@ -1,3 +1,5 @@
+import { t } from '@/i18n'
+
 export interface SearchEngine {
   /**
    * id: 搜索引擎标识
@@ -16,7 +18,14 @@ export interface SearchEngine {
 export const SEARCH_ENGINES: SearchEngine[] = [
   { id: 'google', label: 'Google', url: (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}` },
   { id: 'bing', label: 'Bing', url: (q) => `https://www.bing.com/search?q=${encodeURIComponent(q)}` },
-  { id: 'baidu', label: '百度', url: (q) => `https://www.baidu.com/s?wd=${encodeURIComponent(q)}` },
+  {
+    id: 'baidu',
+    // 用 getter：每次读取时按当前界面语言翻译
+    get label() {
+      return t('百度')
+    },
+    url: (q) => `https://www.baidu.com/s?wd=${encodeURIComponent(q)}`,
+  },
   { id: 'duckduckgo', label: 'DuckDuckGo', url: (q) => `https://duckduckgo.com/?q=${encodeURIComponent(q)}` },
 ]
 

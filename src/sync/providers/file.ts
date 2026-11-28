@@ -1,9 +1,10 @@
+import { t } from '@/i18n'
 import { SyncConflictError, type RemoteSnapshot, type SyncProvider } from '../types'
 
 /** 本地文件需要用户重新授权（浏览器重启后权限会失效，授权必须由用户点击触发） */
 export class NeedsPermissionError extends Error {
   constructor() {
-    super('本地文件需要重新授权')
+    super(t('本地文件需要重新授权'))
     this.name = 'NeedsPermissionError'
   }
 }

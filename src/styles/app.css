@@ -1774,6 +1774,15 @@ body:has(.select-bar) .toaster {
   padding: 10px 14px;
 }
 
+.weather-clickable {
+  cursor: pointer;
+  border-radius: inherit;
+}
+
+.widget.is-edit .weather-clickable {
+  cursor: default;
+}
+
 .weather-main {
   flex: 1;
   display: flex;

@@ -114,6 +114,17 @@ async function menuLabels(page: Page): Promise<string[]> {
   return (await page.locator('.context-menu .context-item, .context-menu .context-header').allInnerTexts()).map((t) => t.trim())
 }
 
+
+/** 屏幕上（gridstack 引擎里）各组件的位置，和保存下来的数据是否一致 */
+async function screenMatchesData(page: Page): Promise<{ same: boolean; detail: string }> {
+  const screen = await page.evaluate(() => {
+    const grid = (document.querySelector('.grid-stack') as unknown as { gridstack: { engine: { nodes: { id: string; x: number; y: number; w: number; h: number }[] } } }).gridstack
+    return grid.engine.nodes.map((n) => `${n.id}:${n.x},${n.y},${n.w}x${n.h}`).sort().join(' ')
+  })
+  const saved = (await storedWidgets(page)).map((w) => `${w.id}:${w.layout.x},${w.layout.y},${w.layout.w}x${w.layout.h}`).sort().join(' ')
+  return { same: screen === saved, detail: screen === saved ? screen : `屏幕 ${screen} ≠ 数据 ${saved}` }
+}
+
 async function run(context: BrowserContext): Promise<void> {
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'))
   const extensionId = new URL(worker.url()).host
@@ -130,7 +141,9 @@ async function run(context: BrowserContext): Promise<void> {
     void d.dismiss()
   })
   await page.goto(url)
-  await page.evaluate((data) => chrome.storage.local.set({ appData: data }), seed())
+  await page.waitForTimeout(800) // 等首次加载的默认数据落盘，不然会盖掉下面写入的数据
+  // 下面所有检查都按中文界面的文案找元素：固定成中文，不随浏览器语言变化（语言切换另有 runLanguage 验证）
+  await page.evaluate((data) => chrome.storage.local.set({ appData: data, 'local:language': 'zh' }), seed())
   await page.reload()
   await page.waitForSelector('.grid-stack-item')
   await page.waitForTimeout(300) // 无头模式下首帧合成可能留有残影，等一下再截图
@@ -158,7 +171,13 @@ async function run(context: BrowserContext): Promise<void> {
   const a = tile(page, 'A')
   await dragTo(page, await center(a), { x: colCenter(10), y: rowCenter(0) })
   let widgets = await storedWidgets(page)
-  check('不进编辑模式，直接拖动链接磁贴生效', widgetById(widgets, 'a').layout.x >= 9, JSON.stringify(widgetById(widgets, 'a').layout))
+  // 第 0 行没排满（后面的链接组、待办在第 1 行，不会被顶上来），所以 A 接在这一行的最后一个组件后面
+  check(
+    '不进编辑模式，直接拖动链接磁贴生效，整齐排列下接在这一行的最后',
+    widgetById(widgets, 'a').layout.x >= 6 && widgetById(widgets, 'a').layout.y === 0,
+    JSON.stringify(widgetById(widgets, 'a').layout),
+  )
+  check('第 0 行没排满，下一行的链接组不会被顶上去', widgetById(widgets, 'g').layout.y === 1 && widgetById(widgets, 'todo').layout.y === 1, JSON.stringify([widgetById(widgets, 'g').layout, widgetById(widgets, 'todo').layout]))
   check('拖动结束不会误触发跳转', page.url() === url, page.url())
 
   // 整齐排列：其余组件靠拢，没有留下 A 原来的空位
@@ -182,6 +201,8 @@ async function run(context: BrowserContext): Promise<void> {
   await page.screenshot({ path: join(SHOTS_DIR, '3-link-menu.png') })
   await page.locator('.context-item', { hasText: /^\s*✓?\s*大/ }).first().click()
   widgets = await storedWidgets(page)
+  const synced = await screenMatchesData(page)
+  check('右键改大小后，屏幕上的位置和保存的数据一致（其余组件靠拢后也写回了）', synced.same, synced.detail)
   check('通过右键菜单把链接改成大号（2×2）', widgetById(widgets, 'b').layout.w === 2 && widgetById(widgets, 'b').layout.h === 2, JSON.stringify(widgetById(widgets, 'b').layout))
   check('大号磁贴使用大图标样式', (await tile(page, 'B').locator('.tile-L').count()) === 1)
   await page.screenshot({ path: join(SHOTS_DIR, '4-large-tile.png') })
@@ -243,7 +264,10 @@ async function run(context: BrowserContext): Promise<void> {
   check('自由摆放模式下保留空隙（不会被自动顶上去）', clockLayout.y >= 4, JSON.stringify(clockLayout))
   await page.locator('.edit-hint .segmented button', { hasText: '整齐排列' }).click()
   const flowed = widgetById(await storedWidgets(page), 'clock').layout
-  check('切回整齐排列后自动靠拢', flowed.y < clockLayout.y, JSON.stringify(flowed))
+  // 下面的行都被占满了，没有空行可收；这里只验证同一行里往左靠拢（空行的收起在 runNewRow 里验证）
+  check('切回整齐排列后组件靠左对齐', flowed.y <= clockLayout.y && flowed.x < clockLayout.x, JSON.stringify(flowed))
+  const switched = await screenMatchesData(page)
+  check('切换布局方式后，屏幕上的位置和保存的数据一致', switched.same, switched.detail)
   await page.locator('.edit-hint button', { hasText: '完成' }).click()
 
   // --- 右键菜单：编辑与删除 ---
@@ -675,16 +699,204 @@ async function runRssWeatherMove(context: BrowserContext): Promise<void> {
   await page.close()
 }
 
+/**
+ * 整齐排列：行不需要排满，可以直接把组件拖到新的一行；上一行有空位也不会被下一行补上。
+ */
+async function runNewRow(context: BrowserContext): Promise<void> {
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'))
+  const extensionId = new URL(worker.url()).host
+  const url = `chrome-extension://${extensionId}/newtab.html`
+  const now = Date.now()
+  const link = (id: string, title: string, x: number, y: number): Widget =>
+    ({ id, type: 'link', layout: { x, y, w: 1, h: 1 }, updatedAt: now, props: { title, url: `https://${title.toLowerCase()}.example.com/` } }) as Widget
+  const data: AppData = {
+    schemaVersion: SCHEMA_VERSION,
+    deviceId: 'e2e',
+    updatedAt: now,
+    settings: { theme: 'light', background: { kind: 'gradient', value: 'linear-gradient(135deg,#e0e7ff,#f1f5f9)' }, searchEngine: 'google', layoutMode: 'flow' },
+    pages: [
+      {
+        id: 'page1',
+        title: '首页',
+        updatedAt: now,
+        // 第 0 行 3 个、第 1 行 4 个，两行都没有排满 12 列
+        widgets: [link('a', 'A', 0, 0), link('b', 'B', 1, 0), link('c', 'C', 2, 0), link('d', 'D', 0, 1), link('e', 'E', 1, 1), link('f', 'F', 2, 1), link('g', 'G', 3, 1)],
+      },
+    ],
+  } as AppData
+
+  const page = await context.newPage()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(url)
+  await page.waitForTimeout(800) // 等首次加载的默认数据落盘，不然会盖掉下面写入的数据
+  await page.evaluate((d) => chrome.storage.local.set({ appData: d }), data)
+  await page.reload()
+  await page.waitForSelector('.grid-stack-item')
+  await page.waitForTimeout(300)
+
+  const board = (await page.locator('.board').boundingBox())!
+  const colStep = board.width / 12
+  const colCenter = (col: number) => board.x + col * colStep + colStep / 2
+  const rowCenter = (row: number) => board.y + row * 96 + 48
+  const at = (list: Widget[], id: string) => widgetById(list, id).layout
+  const pos = (list: Widget[], id: string) => `${at(list, id).x},${at(list, id).y}`
+
+  let widgets = await storedWidgets(page)
+  check(
+    '加载后保持原来的行：上一行没排满，下一行的组件不会补上去',
+    ['d', 'e', 'f', 'g'].every((id) => at(widgets, id).y === 1) && ['a', 'b', 'c'].every((id) => at(widgets, id).y === 0),
+    widgets.map((w) => `${w.id}:${pos(widgets, w.id)}`).join(' '),
+  )
+
+  // 拖到下面的空白处（整个看板的下方）：另起新的一行，靠左对齐
+  await dragTo(page, await center(tile(page, 'C')), { x: colCenter(8), y: rowCenter(3) })
+  widgets = await storedWidgets(page)
+  check('把组件拖到下面的空白处，直接成为新的一行', pos(widgets, 'c') === '0,2', pos(widgets, 'c'))
+  check(
+    '原来两行不受影响，没有被新的一行补上',
+    pos(widgets, 'a') === '0,0' && pos(widgets, 'b') === '1,0' && ['d', 'e', 'f', 'g'].every((id) => at(widgets, id).y === 1),
+    widgets.map((w) => `${w.id}:${pos(widgets, w.id)}`).join(' '),
+  )
+  await page.screenshot({ path: join(SHOTS_DIR, '13-new-row.png') })
+
+  // 拖到上一行的空位上：接在这一行的最后一个组件后面
+  await dragTo(page, await center(tile(page, 'G')), { x: colCenter(9), y: rowCenter(0) })
+  widgets = await storedWidgets(page)
+  check('拖到上一行的空位，接在这一行最后一个组件后面', pos(widgets, 'g') === '2,0', pos(widgets, 'g'))
+  check('下一行剩下的组件仍在原来的行', ['d', 'e', 'f'].every((id) => at(widgets, id).y === 1), widgets.map((w) => `${w.id}:${pos(widgets, w.id)}`).join(' '))
+  const synced = await screenMatchesData(page)
+  check('屏幕上的位置和保存的数据一致', synced.same, synced.detail)
+
+  // 刷新后还是这个样子：行是从保存的位置推出来的，不能刷新一下就串行
+  const before = JSON.stringify(widgets.map((w) => [w.id, w.layout]).sort())
+  await page.reload()
+  await page.waitForSelector('.grid-stack-item')
+  widgets = await storedWidgets(page)
+  check('刷新页面后布局不变', JSON.stringify(widgets.map((w) => [w.id, w.layout]).sort()) === before, widgets.map((w) => `${w.id}:${pos(widgets, w.id)}`).join(' '))
+
+  // 删掉一行里的组件：同一行靠拢，其他行不动
+  await tile(page, 'A').locator('.tile').click({ button: 'right' })
+  await page.locator('.context-item', { hasText: /^\s*删除$/ }).click()
+  widgets = await storedWidgets(page)
+  check('删除一个组件：同一行的靠拢补位', pos(widgets, 'b') === '0,0' && pos(widgets, 'g') === '1,0', widgets.map((w) => `${w.id}:${pos(widgets, w.id)}`).join(' '))
+  check('删除一个组件：下一行不会跟着上来', ['d', 'e', 'f'].every((id) => at(widgets, id).y === 1), widgets.map((w) => `${w.id}:${pos(widgets, w.id)}`).join(' '))
+
+  // 从自由摆放切回整齐排列：保持各组件所在的行，行内靠左，整行空出来的位置收起
+  const free = structuredClone(data)
+  free.settings.layoutMode = 'free'
+  free.pages[0]!.widgets = [link('a', 'A', 0, 0), link('b', 'B', 5, 0), link('c', 'C', 8, 4)]
+  await page.evaluate((d) => chrome.storage.local.set({ appData: d }), free)
+  await page.reload()
+  await page.waitForSelector('.grid-stack-item')
+  await page.waitForTimeout(300)
+  await page.mouse.click(40, 700, { button: 'right' })
+  await page.locator('.context-item', { hasText: '整齐排列' }).click()
+  widgets = await storedWidgets(page)
+  check(
+    '自由摆放切回整齐排列：行内靠左，中间空出来的整行被收起',
+    pos(widgets, 'a') === '0,0' && pos(widgets, 'b') === '1,0' && pos(widgets, 'c') === '0,1',
+    widgets.map((w) => `${w.id}:${pos(widgets, w.id)}`).join(' '),
+  )
+  const switched = await screenMatchesData(page)
+  check('切换布局方式后，屏幕上的位置和保存的数据一致', switched.same, switched.detail)
+
+  check('整齐排列的新行流程没有未捕获的异常', errors.length === 0, errors.join('; '))
+  await page.close()
+}
+
+/**
+ * 界面语言：英文界面没有残留中文；设置里切换语言立即生效并保存；其他已打开的新标签页同步切换；
+ * “跟随浏览器”按浏览器语言（这里启动参数是 --lang=zh-CN，所以应该是中文）。
+ */
+async function runLanguage(context: BrowserContext): Promise<void> {
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'))
+  const extensionId = new URL(worker.url()).host
+  const url = `chrome-extension://${extensionId}/newtab.html`
+  const hasCjk = (text: string) => /[\u4e00-\u9fff]/.test(text)
+  const errors: string[] = []
+
+  const open = async (): Promise<Page> => {
+    const page = await context.newPage()
+    await page.setViewportSize({ width: 1440, height: 900 })
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.goto(url)
+    await page.waitForSelector('.grid-stack-item')
+    await page.waitForTimeout(300)
+    return page
+  }
+  const lang = (page: Page) => page.evaluate(() => document.documentElement.lang)
+  const actions = (page: Page) => page.locator('.topbar-actions').innerText()
+  const storedLanguage = (page: Page) => page.evaluate(async () => (await chrome.storage.local.get('local:language'))['local:language'] as string | undefined)
+
+  // 先写入数据和英文偏好，再打开页面
+  const seedPage = await context.newPage()
+  await seedPage.goto(url)
+  await seedPage.waitForTimeout(800)
+  await seedPage.evaluate((data) => chrome.storage.local.set({ appData: data, 'local:language': 'en' }), seed())
+  await seedPage.close()
+
+  const page = await open()
+  check('英文界面：html lang 是 en，标签页标题是英文', (await lang(page)) === 'en' && (await page.title()) === 'New Tab', `${await lang(page)} / ${await page.title()}`)
+  const topbar = await actions(page)
+  check('英文界面：顶栏按钮是英文且没有中文', /Add/.test(topbar) && /Edit/.test(topbar) && /More/.test(topbar) && !hasCjk(topbar), topbar.replace(/\s+/g, ' '))
+  await page.screenshot({ path: join(SHOTS_DIR, '14-language-en.png') })
+
+  // 再开一个新标签页，用来验证语言切换会同步到其他已打开的页面
+  const other = await open()
+  check('另一个新标签页也是英文', /Add/.test(await actions(other)))
+
+  // 设置 → 语言：切到中文
+  await page.locator('.topbar-actions .dropdown > button').click()
+  await page.locator('.dropdown-item', { hasText: /^\s*Settings\s*$/ }).click()
+  await page.waitForSelector('.modal')
+  const modalTitle = await page.locator('.modal-header').innerText()
+  check('英文设置对话框标题是 Settings', /Settings/.test(modalTitle), modalTitle)
+  const options = await page.locator('.modal select').first().locator('option').allInnerTexts()
+  check('语言选项：跟随浏览器 / 简体中文 / English', options.join('|') === 'Follow browser|简体中文|English', options.join('|'))
+  await page.screenshot({ path: join(SHOTS_DIR, '15-language-settings.png') })
+
+  await page.locator('.modal select').first().selectOption('zh')
+  await page.waitForTimeout(300)
+  const zhTopbar = await actions(page)
+  check('切到简体中文：当前页立即变成中文', /添加/.test(zhTopbar) && /编辑/.test(zhTopbar) && (await lang(page)) === 'zh-CN', `${zhTopbar.replace(/\s+/g, ' ')} / ${await lang(page)}`)
+  check('切到简体中文：标签页标题和设置对话框也变成中文', (await page.title()) === '新标签页' && /设置/.test(await page.locator('.modal-header').innerText()), await page.title())
+  check('语言偏好已保存', (await storedLanguage(page)) === 'zh', String(await storedLanguage(page)))
+  check('其他已打开的新标签页同步切换成中文', /添加/.test(await actions(other)) && (await lang(other)) === 'zh-CN', (await actions(other)).replace(/\s+/g, ' '))
+  await page.screenshot({ path: join(SHOTS_DIR, '16-language-zh.png') })
+
+  // 切回英文，再选“跟随浏览器”（浏览器语言是中文 → 中文）
+  await page.locator('.modal select').first().selectOption('en')
+  await page.waitForTimeout(300)
+  check('切回 English 立即生效', /Add/.test(await actions(page)) && (await lang(page)) === 'en')
+  await page.locator('.modal select').first().selectOption('auto')
+  await page.waitForTimeout(300)
+  check('跟随浏览器：浏览器是中文时界面为中文', /添加/.test(await actions(page)) && (await storedLanguage(page)) === 'auto', `${await storedLanguage(page)}`)
+
+  // 刷新后保持
+  await page.evaluate(() => chrome.storage.local.set({ 'local:language': 'en' }))
+  await page.reload()
+  await page.waitForSelector('.grid-stack-item')
+  check('刷新后保持英文', /Add/.test(await actions(page)) && (await lang(page)) === 'en')
+
+  check('语言切换流程没有未捕获的异常', errors.length === 0, errors.join('; '))
+  await other.close()
+  await page.close()
+}
+
 const userDataDir = mkdtempSync(join(tmpdir(), 'homepage-e2e-profile-'))
 const context = await chromium.launchPersistentContext(userDataDir, {
   executablePath: findChromium(),
   headless: true,
-  args: [`--disable-extensions-except=${EXTENSION_DIR}`, `--load-extension=${EXTENSION_DIR}`],
+  args: [`--disable-extensions-except=${EXTENSION_DIR}`, `--load-extension=${EXTENSION_DIR}`, '--lang=zh-CN'],
 })
 try {
   await run(context)
   await runGroupJoinUndo(context)
   await runRssWeatherMove(context)
+  await runNewRow(context)
+  await runLanguage(context)
 } catch (error) {
   console.error('e2e 运行出错：', error)
   failures.push('运行出错')

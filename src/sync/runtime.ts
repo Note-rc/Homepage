@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { getHandle } from '@/storage/images'
 import { getLocal, loadAppData, saveAppData, setLocal } from '@/storage/appStorage'
 import { runSync, type RunSyncOptions, type SyncDeps } from './engine'
@@ -51,17 +52,17 @@ export function createDefaultDeps(hooks: { onSave?: (updatedAt: number) => void 
     async createProvider(config) {
       switch (config.provider) {
         case 'gist':
-          if (!config.gist?.token) throw new Error('还没有填写 GitHub Token')
+          if (!config.gist?.token) throw new Error(t('还没有填写 GitHub Token'))
           return new GistProvider(config.gist, (gistId) => {
             // 首次绑定后把 gistId 写回配置，下次不用再查找
             void loadSyncConfig().then((latest) => saveSyncConfig({ ...latest, gist: { ...latest.gist!, gistId } }))
           })
         case 'webdav':
-          if (!config.webdav?.url) throw new Error('还没有填写 WebDAV 地址')
+          if (!config.webdav?.url) throw new Error(t('还没有填写 WebDAV 地址'))
           return new WebDavProvider(config.webdav)
         case 'file': {
           const handle = await getHandle(FILE_HANDLE_KEY)
-          if (!handle) throw new Error('还没有选择同步文件')
+          if (!handle) throw new Error(t('还没有选择同步文件'))
           return new FileProvider(handle)
         }
         default:

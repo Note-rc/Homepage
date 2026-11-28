@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { t } from '@/i18n'
 import { fetchWeather, locateDevice, type Place, type PlaceResult, type WeatherData } from '@/lib/weather'
 import { onWidgetRefresh } from '@/lib/widgetEvents'
 import { getLocal, setLocal } from '@/storage/appStorage'
@@ -146,7 +147,7 @@ export function useWeather(widgetId: string, manual?: WeatherLocation): UseWeath
         setState({ loaded: true, place: resolved.place, notice: resolved.notice, data, refreshing: false })
       } catch (err) {
         if (gen !== generation.current) return
-        setState((s) => ({ ...s, loaded: true, refreshing: false, error: err instanceof Error ? err.message : '获取天气失败' }))
+        setState((s) => ({ ...s, loaded: true, refreshing: false, error: err instanceof Error ? err.message : t('获取天气失败') }))
       }
     },
     [manualLat, manualLon, manualName],

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Icon } from '@/components/basic/Icon'
+import { useT } from '@/i18n/react'
 import { newId } from '@/lib/id'
 import { useAppStore } from '@/store/useAppStore'
 import type { TodoWidget as TodoWidgetData } from '@/types/data'
@@ -16,6 +17,7 @@ export interface TodoWidgetProps {
 }
 
 export function TodoWidget({ widget, pageId }: TodoWidgetProps) {
+  const t = useT()
   const updateWidget = useAppStore((s) => s.updateWidget)
   const [text, setText] = useState('')
   const { items, title } = widget.props
@@ -38,7 +40,7 @@ export function TodoWidget({ widget, pageId }: TodoWidgetProps) {
       <div className="todo-head">
         <span className="group-title">{title}</span>
         {items.length > 0 && (
-          <span className={`todo-count ${allDone ? 'todo-count-done' : ''}`}>{allDone ? '全部完成' : `${remaining} 项未完成`}</span>
+          <span className={`todo-count ${allDone ? 'todo-count-done' : ''}`}>{allDone ? t('全部完成') : t('{count} 项未完成', { count: remaining })}</span>
         )}
       </div>
       <div className="todo-list no-drag-scroll">
@@ -50,17 +52,17 @@ export function TodoWidget({ widget, pageId }: TodoWidgetProps) {
               onChange={() => update(items.map((i) => (i.id === item.id ? { ...i, done: !i.done } : i)))}
             />
             <span className="todo-text">{item.text}</span>
-            <button type="button" className="todo-del" aria-label="删除" onClick={() => update(items.filter((i) => i.id !== item.id))}>
+            <button type="button" className="todo-del" aria-label={t('删除')} onClick={() => update(items.filter((i) => i.id !== item.id))}>
               <Icon name="close" size={13} />
             </button>
           </div>
         ))}
-        {items.length === 0 && <div className="todo-empty">还没有待办</div>}
+        {items.length === 0 && <div className="todo-empty">{t('还没有待办')}</div>}
       </div>
       <input
         className="todo-input"
         value={text}
-        placeholder="添加待办，回车确认"
+        placeholder={t('添加待办，回车确认')}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && add()}
       />

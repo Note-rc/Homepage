@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { linkSizeOf } from '@/lib/layout'
 import { IMPORT_FORMAT, type ImportDocument, type ImportLink, type ImportLinkNode, type ImportWidget } from '@/types/import'
 import type { AppData, LinkItem, LinkNode, LinkProps, Widget } from '@/types/data'
@@ -51,7 +52,7 @@ function exportWidget(widget: Widget): ImportWidget {
 export function exportImportDocument(data: AppData): ImportDocument {
   return {
     format: IMPORT_FORMAT,
-    meta: { source: 'homepage', note: `导出于 ${new Date().toISOString().slice(0, 10)}` },
+    meta: { source: 'homepage', note: t('导出于 {date}', { date: new Date().toISOString().slice(0, 10) }) },
     pages: data.pages
       .filter((p) => !p.deleted)
       .map((page) => ({

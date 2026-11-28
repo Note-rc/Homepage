@@ -3,7 +3,7 @@
 本地优先的浏览器新标签页扩展（Chrome / Edge，Manifest V3）。参考 TabHub 的"组件看板"，并兼容从 Homely 迁移。
 
 - 页面（多标签）+ 手机桌面式的"格子"看板（12 列，每格约 100×88，基于 [gridstack](https://github.com/gridstack/gridstack.js)）：平时就能直接拖动，被拖组件直接跟随鼠标，靠近屏幕边缘时页面自动滚动；单链接有小 1×1 / 中 2×1 / 大 2×2 三档，其他组件有一行 / 两行 / 多行的尺寸预设，编辑模式下还能拖右下角自由缩放
-- 两种布局方式（设置里或空白处右键切换）：**整齐排列**（默认，像手机桌面一样按顺序连续排列，拖到哪里就插到哪里）、**自由摆放**（保留空隙、不允许重叠）
+- 两种布局方式（设置里或空白处右键切换）：**整齐排列**（默认，每行靠左、空位自动补上，拖到哪里就插到哪里；一行**不需要排满**，直接拖到下面的空白处就是新的一行，上一行有空位也不会被下一行补上）、**自由摆放**（保留空隙、不允许重叠）
 - 右键菜单：单链接 / 链接组 / 链接组内的每条链接 / 时钟 / 待办 / 搜索框 / 页面标签 / 空白处都有，包含编辑、改大小、删除、调整布局等
 - 链接与链接组：右键单链接 →「加入链接组」；链接组里的链接右键 →「移出为单链接」；编辑模式下点选单链接，底部操作栏可以「合并为新链接组 / 加入已有链接组 / 移到页面 / 删除」
 - 删除、展开、合并、移动页面、加入 / 移出链接组都**不再弹确认框**，而是直接执行并在底部提示「撤销」（停留 6 秒），也可以按 ⌘/Ctrl + Z，最多回退 30 步；撤销记录只在当前页面里保留，刷新后清空。删除页面、导入时选择「替换」、恢复备份这类影响整体的操作仍然需要确认
@@ -14,6 +14,7 @@
 - 导入：Homely Links JSON、浏览器书签（HTML 或直接读取）、`homepage-import/v1` 文档、AI 导入助手
 - 导出：完整备份、AI 友好格式、书签 HTML
 - 数据同步：不需要自己的服务器，可选 GitHub Gist / WebDAV / 本地文件，支持端到端加密
+- 中英双语：界面、扩展名称与描述、AI 导入提示词都有简体中文和英文两个版本；「设置 → 语言」可选「跟随浏览器」（浏览器是中文就用中文，否则用英文）/ 简体中文 / English，切换后立即生效，其他已打开的新标签页也会同步切换
 
 ## 开发
 
@@ -47,7 +48,7 @@ export default defineWebExtConfig({
 
 其他脚本：
 
-- `pnpm gen:schema`：由 `src/types/import.ts` 的 zod 定义重新生成 `docs/ai-import/schema.v1.json`
+- `pnpm gen:schema`：由 `src/types/import.ts` 的 zod 定义重新生成 `docs/ai-import/schema.v1.json`，同时生成英文版 `docs/ai-import/en/schema.v1.json`（字段描述的英文翻译在 `scripts/gen-schema.ts` 的 `DESCRIPTIONS_EN` 里，新增字段后没有对应翻译会直接报错）
 - `pnpm gen:icons:app`：重新生成扩展自己的图标 `src/public/icon/{16,32,48,96,128}.png`（纯脚本绘制，不依赖图像库；WXT 会自动写进 manifest 的 `icons`）
 - `pnpm gen:icons`：重新生成常用网站 logo（simple-icons 的 SVG 路径，没有的站点下载 favicon 到 `src/public/preset-icons/`）
 
@@ -90,7 +91,27 @@ IP 定位怎么应对 VPN：设备定位不受 VPN 影响；但 IP 定位看到�
 - JSON Schema：[`docs/ai-import/schema.v1.json`](docs/ai-import/schema.v1.json)
 - 示例：[`docs/ai-import/examples/`](docs/ai-import/examples/)（Homely 原始数据，以及三种整理结果）
 
-提示词模板由 `docs/ai-import/*.md` 在构建时内联，文档与应用内的提示词始终一致。
+提示词模板由 `docs/ai-import/*.md` 在构建时内联，文档与应用内的提示词始终一致。英文界面使用 `docs/ai-import/en/` 下的同名文件（提示词、字段说明、Schema、示例），提示词语言跟随界面语言，切换语言后会自动重新生成。
+
+## 多语言
+
+不依赖第三方 i18n 库，翻译以**中文原文作为 key**，中文是默认语言（`t('保存')` 在中文下直接返回原文），英文放在 `src/i18n/en.ts`：
+
+```ts
+t('保存')                                  // 模块里直接用（store、lib 等非组件代码）
+const t = useT()                          // 组件里用，切换语言会自动重新渲染
+t('已添加 {title}', { title: 'GitHub' })   // 占位符用 {name}，参数类型由 key 推导
+{ value: 30, label: msg('每 30 分钟') }   // 模块级常量里只用 msg 标记 key，渲染时再用 t(label) 翻译
+<Rich text={t('解析出 <b>{count}</b> 个页面', { count })} />  // 译文里需要 <b> / <code> 时用 Rich 渲染
+```
+
+- 新增或修改界面文案：写中文 key，然后在 `src/i18n/en.ts` 里补英文。key 没有英文、占位符名对不上都会在 `pnpm compile` 时报错；`tests/i18n.test.ts` 还会检查词典里没有多余的 key、英文里没有残留中文、`<b>` / `<code>` 成对
+- 需要单复数的英文用函数写法，例如 `'已添加 {count} 个站点': (p) => \`Added ${p.count} ${plural(p.count, 'site', 'sites')}\``
+- key 里不要出现字面的 `{ ... }`（会被当成占位符，类型推导会出错），需要时作为参数传入
+- 语言偏好（`auto` / `zh` / `en`）存在 `chrome.storage.local` 的 `local:language`，后台同步脚本和每个新标签页都会在启动时读取；日期、数字格式和天气 / 定位接口的语言参数也跟随界面语言
+- 常用网站、RSS 预设的英文名称、介绍、分类在 `src/presets/localized.ts`（按预设 id 对应，搜索时中英文名称都能搜到）
+- 扩展名称和描述用 Chrome 的 `_locales`（`src/public/_locales/{en,zh_CN}/messages.json`），manifest 里是 `__MSG_extName__`，默认语言 `en`
+- 用户自己写的数据（页面名、链接标题、待办内容等）不会被翻译；只有新建时的默认值（如默认页面名「首页」/ Home）按当时的语言生成
 
 ## 目录结构
 
@@ -104,7 +125,8 @@ src/
   importers/        Homely、书签、import 文档解析与写入、AI 提示词
   exporters/        备份、AI 友好格式、书签 HTML
   sync/             引擎、合并、加密、Gist / WebDAV / 文件 Provider
-  presets/          常用网站目录与 logo
+  presets/          常用网站目录与 logo、RSS 预设；localized.ts 是它们的英文名称
+  i18n/             t / useT / 语言偏好；en.ts 是英文词典
   types/            内部数据模型 data.ts、导入文档 import.ts
 tests/              vitest 单元测试
 ```
@@ -113,5 +135,6 @@ tests/              vitest 单元测试
 
 - 数据结构版本升到 2（格子布局），旧版本的数据在读取、同步拉取、恢复备份时会自动按一半缩放迁移；已经升级过的设备再拉取旧版本设备的数据也会自动迁移，但旧版本扩展读不了新数据，多设备请一起升级
 - 新增了 RSS、天气两种组件，旧版本扩展读不了含这两种组件的数据，多设备请一起升级；天气组件需要 `geolocation` 权限（Chrome 不允许把它设为可选权限），升级后浏览器可能要求重新确认
-- 没有做多语言，界面为简体中文
+- 界面只有简体中文和英文两种；繁体中文的浏览器在「跟随浏览器」下会显示简体中文
+- 英文 RSS 预设的介绍文字、AI 导入的英文 Schema 描述是手工翻译的，改动中文原文后需要同步更新英文
 - 背景图片只存在本机，换设备需要重新上传

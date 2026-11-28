@@ -1,3 +1,4 @@
+import { msg, t, type PlainMsgKey } from '@/i18n'
 import { IMPORT_FORMAT } from '@/types/import'
 
 /**
@@ -102,18 +103,20 @@ export async function readChromeBookmarks(): Promise<BookmarkNode[]> {
 // 书签树 -> ImportDocument 形状
 // ---------------------------------------------------------------------------
 
-const ROOT_TITLE_MAP: Record<string, string> = {
-  'bookmarks bar': '书签栏',
-  'bookmarks toolbar': '书签栏',
-  'favorites bar': '书签栏',
-  'other bookmarks': '其他书签',
-  'other favorites': '其他书签',
-  'mobile bookmarks': '移动设备书签',
-  'bookmarks menu': '书签菜单',
+/** 各浏览器根文件夹的英文名 → 页面名称（翻译键） */
+const ROOT_TITLE_MAP: Record<string, PlainMsgKey> = {
+  'bookmarks bar': msg('书签栏'),
+  'bookmarks toolbar': msg('书签栏'),
+  'favorites bar': msg('书签栏'),
+  'other bookmarks': msg('其他书签'),
+  'other favorites': msg('其他书签'),
+  'mobile bookmarks': msg('移动设备书签'),
+  'bookmarks menu': msg('书签菜单'),
 }
 
 function rootTitle(title: string): string {
-  return ROOT_TITLE_MAP[title.trim().toLowerCase()] ?? (title.trim() || '书签')
+  const known = ROOT_TITLE_MAP[title.trim().toLowerCase()]
+  return known ? t(known) : title.trim() || t('书签')
 }
 
 function isWebUrl(url: string | undefined): url is string {
@@ -126,7 +129,7 @@ function flattenFolder(nodes: BookmarkNode[], stats: { skipped: number }, depth 
   for (const node of nodes) {
     if (node.children) {
       const inner = flattenFolder(node.children, stats, depth + 1)
-      if (inner.length) out.push({ type: 'heading', title: node.title || '未命名' }, ...inner)
+      if (inner.length) out.push({ type: 'heading', title: node.title || t('未命名') }, ...inner)
     } else if (isWebUrl(node.url)) {
       out.push({ type: 'link', title: node.title, url: node.url })
     } else {
@@ -142,7 +145,7 @@ function folderToItems(nodes: BookmarkNode[], stats: { skipped: number }): Obj[]
   for (const node of nodes) {
     if (node.children) {
       const children = flattenFolder(node.children, stats)
-      if (children.some((c) => c.type === 'link')) items.push({ type: 'folder', title: node.title || '未命名', children })
+      if (children.some((c) => c.type === 'link')) items.push({ type: 'folder', title: node.title || t('未命名'), children })
     } else if (isWebUrl(node.url)) {
       items.push({ type: 'link', title: node.title, url: node.url })
     } else {
@@ -185,17 +188,17 @@ export function bookmarksToImportDocument(roots: BookmarkNode[], source: string)
     for (const sub of (folder.children ?? []).filter((n) => n.children)) {
       const items = folderToItems(sub.children ?? [], stats)
       if (items.some((i) => i.type !== 'heading')) {
-        widgets.push({ type: 'linkGroup', title: sub.title || '未命名', items })
+        widgets.push({ type: 'linkGroup', title: sub.title || t('未命名'), items })
       }
     }
     if (widgets.length) pages.push({ title: rootTitle(folder.title), widgets })
   }
 
   const looseItems = folderToItems(looseRoot, stats)
-  if (looseItems.length) pages.push({ title: '书签', widgets: [{ type: 'linkGroup', title: '书签', items: looseItems }] })
+  if (looseItems.length) pages.push({ title: t('书签'), widgets: [{ type: 'linkGroup', title: t('书签'), items: looseItems }] })
 
   return {
-    doc: { format: IMPORT_FORMAT, meta: { source, note: '书签文件夹对应链接组' }, pages },
+    doc: { format: IMPORT_FORMAT, meta: { source, note: t('书签文件夹对应链接组') }, pages },
     skipped: stats.skipped,
   }
 }

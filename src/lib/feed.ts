@@ -1,3 +1,5 @@
+import { getLocale, intlLocale, t } from '@/i18n'
+
 /**
  * RSS / Atom 订阅源的获取与解析。
  * 支持 RSS 2.0、Atom 1.0、RSS 1.0（RDF）；标题统一转成纯文本，链接只接受 http / https，
@@ -155,9 +157,15 @@ function jsonText(value: unknown): string {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
 }
 
-/** 大数的简短写法：9999 → 9999，12345 → 1.2 万，686 万，1.2 亿 */
+/** 大数的简短写法：中文 9999 → 9999，12345 → 1.2 万，686 万，1.2 亿；英文 1234 → 1.2K，6.9M，1.2B */
 export function formatCount(count: number): string {
   const short = (n: number) => (n >= 100 ? String(Math.round(n)) : n.toFixed(1).replace(/\.0$/, ''))
+  if (getLocale() === 'en') {
+    if (count >= 1e9) return `${short(count / 1e9)}B`
+    if (count >= 1e6) return `${short(count / 1e6)}M`
+    if (count >= 1e3) return `${short(count / 1e3)}K`
+    return String(count)
+  }
   if (count >= 1e8) return `${short(count / 1e8)} 亿`
   if (count >= 1e4) return `${short(count / 1e4)} 万`
   return String(count)
@@ -178,7 +186,7 @@ function parseZhihuDaily(json: JsonObject): FeedData | null {
     const note = jsonText(story.hint)
     items.push(note ? { title, link, note } : { title, link })
   }
-  return { title: '知乎日报', items }
+  return { title: t('知乎日报'), items }
 }
 
 const ZHIHU_LINKS: Record<string, (id: string) => string> = {
@@ -202,7 +210,7 @@ function parseZhihuHot(json: JsonObject): FeedData | null {
     const note = jsonText(entry.detail_text)
     items.push(note ? { title, link, note } : { title, link })
   }
-  return { title: '知乎热榜', items }
+  return { title: t('知乎热榜'), items }
 }
 
 /** B 站热门：{ data: { list: [{ bvid, title, pubdate, owner: { name }, stat: { view } }] } } */
@@ -218,11 +226,11 @@ function parseBilibiliPopular(json: JsonObject): FeedData | null {
     if (typeof video.pubdate === 'number' && video.pubdate > 0) item.publishedAt = video.pubdate * 1000
     const owner = isRecord(video.owner) ? jsonText(video.owner.name) : ''
     const view = isRecord(video.stat) && typeof video.stat.view === 'number' ? video.stat.view : undefined
-    const note = [owner, view !== undefined ? `${formatCount(view)}播放` : ''].filter(Boolean).join(' · ')
+    const note = [owner, view !== undefined ? t('{count}播放', { count: formatCount(view) }) : ''].filter(Boolean).join(' · ')
     if (note) item.note = note
     items.push(item)
   }
-  return { title: 'bilibili 热门', items }
+  return { title: t('bilibili 热门'), items }
 }
 
 /** B 站热搜：{ data: { trending: { title, list: [{ keyword, show_name, heat_score }] } } } */
@@ -238,10 +246,10 @@ function parseBilibiliHotSearch(json: JsonObject): FeedData | null {
       title: jsonText(word.show_name) || keyword,
       link: `https://search.bilibili.com/all?keyword=${encodeURIComponent(keyword)}`,
     }
-    if (typeof word.heat_score === 'number') item.note = `${formatCount(word.heat_score)}热度`
+    if (typeof word.heat_score === 'number') item.note = t('{count}热度', { count: formatCount(word.heat_score) })
     items.push(item)
   }
-  return { title: jsonText(trending.title) || 'bilibili 热搜', items }
+  return { title: jsonText(trending.title) || t('bilibili 热搜'), items }
 }
 
 const JSON_PARSERS = [parseZhihuDaily, parseZhihuHot, parseBilibiliPopular, parseBilibiliHotSearch]
@@ -252,21 +260,21 @@ function parseJsonFeed(text: string): FeedData {
   try {
     json = JSON.parse(text)
   } catch {
-    throw new FeedError('not-feed', '返回的内容不是有效的 RSS / Atom 订阅源')
+    throw new FeedError('not-feed', t('返回的内容不是有效的 RSS / Atom 订阅源'))
   }
   if (isRecord(json)) {
     if (typeof json.code === 'number' && json.code !== 0) {
-      throw new FeedError('http', `接口返回了错误（${json.code}），可能触发了风控，请稍后再试`)
+      throw new FeedError('http', t('接口返回了错误（{code}），可能触发了风控，请稍后再试', { code: json.code }))
     }
     if (isRecord(json.error) && typeof json.error.message === 'string') {
-      throw new FeedError('http', `接口返回了错误：${json.error.message}`)
+      throw new FeedError('http', t('接口返回了错误：{message}', { message: json.error.message }))
     }
     for (const parse of JSON_PARSERS) {
       const feed = parse(json)
       if (feed) return { title: feed.title, items: feed.items.slice(0, MAX_FEED_ITEMS) }
     }
   }
-  throw new FeedError('not-feed', '返回的是 JSON，但不是支持的接口格式')
+  throw new FeedError('not-feed', t('返回的是 JSON，但不是支持的接口格式'))
 }
 
 /** 解析 RSS / Atom / RDF 文本（以及上面支持的 JSON 接口）；不是订阅源时抛出 FeedError('not-feed') */
@@ -275,7 +283,7 @@ export function parseFeed(text: string, baseUrl: string): FeedData {
   const doc = new DOMParser().parseFromString(text, 'application/xml')
   const root = doc.documentElement
   if (!root || doc.getElementsByTagName('parsererror').length > 0) {
-    throw new FeedError('not-feed', '返回的内容不是有效的 RSS / Atom 订阅源')
+    throw new FeedError('not-feed', t('返回的内容不是有效的 RSS / Atom 订阅源'))
   }
 
   let channel: Element = root
@@ -293,7 +301,7 @@ export function parseFeed(text: string, baseUrl: string): FeedData {
       entries = childrenNamed(root, 'item')
       break
     default:
-      throw new FeedError('not-feed', '返回的内容不是 RSS / Atom 订阅源')
+      throw new FeedError('not-feed', t('返回的内容不是 RSS / Atom 订阅源'))
   }
 
   const items: FeedItem[] = []
@@ -364,9 +372,9 @@ export async function fetchFeed(url: string, options: FetchFeedOptions = {}): Pr
   try {
     res = await fetchWithTimeout(url, options.signal)
   } catch {
-    throw new FeedError('network', '无法连接到订阅源（网络错误、超时，或没有访问该网站的权限）')
+    throw new FeedError('network', t('无法连接到订阅源（网络错误、超时，或没有访问该网站的权限）'))
   }
-  if (!res.ok) throw new FeedError('http', `订阅源返回了错误状态 ${res.status}`)
+  if (!res.ok) throw new FeedError('http', t('订阅源返回了错误状态 {status}', { status: res.status }))
 
   const text = decodeBody(await res.arrayBuffer(), res.headers.get('content-type'))
   const finalUrl = res.url || url
@@ -390,16 +398,17 @@ export async function fetchFeed(url: string, options: FetchFeedOptions = {}): Pr
 // 展示
 // ---------------------------------------------------------------------------
 
-/** 发布时间的简短写法：刚刚 / N 分钟前 / N 小时前 / N 天前 / 月-日 */
+/** 发布时间的简短写法：刚刚 / N 分钟前 / N 小时前 / N 天前 / 月-日（英文是 Nov 27） */
 export function formatAge(time: number, now = Date.now()): string {
   const diff = now - time
-  if (diff < 0 || diff < 60_000) return '刚刚'
+  if (diff < 0 || diff < 60_000) return t('刚刚')
   const minutes = Math.floor(diff / 60_000)
-  if (minutes < 60) return `${minutes} 分钟前`
+  if (minutes < 60) return t('{count} 分钟前', { count: minutes })
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} 小时前`
+  if (hours < 24) return t('{count} 小时前', { count: hours })
   const days = Math.floor(hours / 24)
-  if (days < 7) return `${days} 天前`
+  if (days < 7) return t('{count} 天前', { count: days })
   const date = new Date(time)
+  if (getLocale() === 'en') return date.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' })
   return `${date.getMonth() + 1}-${String(date.getDate()).padStart(2, '0')}`
 }

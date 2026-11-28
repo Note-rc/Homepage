@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { Button } from '@/components/basic/Button'
 import { CheckboxField } from '@/components/basic/Field'
+import { Rich } from '@/components/basic/Rich'
 import { toast } from '@/components/basic/Toast'
+import type { TFunction } from '@/i18n'
+import { useT } from '@/i18n/react'
 import type { ImportMode } from '@/importers/apply'
 import { formatIssuesForAi } from '@/importers/analyze'
 import { buildFixPrompt } from '@/importers/prompt'
@@ -9,24 +12,24 @@ import type { ParseResult } from '@/importers/types'
 import { useAppStore } from '@/store/useAppStore'
 import type { ImportWidget } from '@/types/import'
 
-function widgetLabel(widget: ImportWidget): string {
+function widgetLabel(widget: ImportWidget, t: TFunction): string {
   switch (widget.type) {
     case 'link':
-      return `链接 · ${widget.title}`
+      return t('链接 · {title}', { title: widget.title })
     case 'linkGroup': {
       const links = widget.items.reduce((n, node) => n + (node.type === 'link' ? 1 : node.type === 'folder' ? node.children.filter((c) => c.type === 'link').length : 0), 0)
-      return `链接组 · ${widget.title}（${links} 个链接）`
+      return t('链接组 · {title}（{count} 个链接）', { title: widget.title, count: links })
     }
     case 'clock':
-      return '时钟'
+      return t('时钟')
     case 'todo':
-      return '待办'
+      return t('待办')
     case 'search':
-      return '搜索框'
+      return t('搜索框')
     case 'weather':
-      return '天气'
+      return t('天气')
     case 'rss':
-      return `RSS 订阅 · ${widget.title}`
+      return t('RSS 订阅 · {title}', { title: widget.title })
   }
 }
 
@@ -49,6 +52,7 @@ export interface ImportPreviewProps {
 }
 
 export function ImportPreview({ result, aiMode, onApplied }: ImportPreviewProps) {
+  const t = useT()
   const applyImport = useAppStore((s) => s.applyImport)
   const [mode, setMode] = useState<ImportMode>('append')
   const [dedupe, setDedupe] = useState(true)
@@ -59,19 +63,22 @@ export function ImportPreview({ result, aiMode, onApplied }: ImportPreviewProps)
 
   const doImport = () => {
     if (!doc) return
-    if (mode === 'replace' && !window.confirm('将替换当前所有页面（已替换的页面会被删除），确定继续吗？')) return
+    if (mode === 'replace' && !window.confirm(t('将替换当前所有页面（已替换的页面会被删除），确定继续吗？'))) return
     const summary = applyImport(doc, { mode, dedupe })
-    const skipped = summary.linksSkipped ? `，跳过 ${summary.linksSkipped} 个重复链接` : ''
-    toast(`已导入 ${summary.linksAdded} 个链接${skipped}`)
+    toast(
+      summary.linksSkipped
+        ? t('已导入 {count} 个链接，跳过 {skipped} 个重复链接', { count: summary.linksAdded, skipped: summary.linksSkipped })
+        : t('已导入 {count} 个链接', { count: summary.linksAdded }),
+    )
     onApplied()
   }
 
   const copyIssues = async () => {
     try {
       await navigator.clipboard.writeText(buildFixPrompt(formatIssuesForAi(result.issues)))
-      toast('已复制，发给 AI 让它修正后重新粘贴')
+      toast(t('已复制，发给 AI 让它修正后重新粘贴'))
     } catch {
-      toast('复制失败，请手动选择文本', 'error')
+      toast(t('复制失败，请手动选择文本'), 'error')
     }
   }
 
@@ -80,16 +87,24 @@ export function ImportPreview({ result, aiMode, onApplied }: ImportPreviewProps)
       <div className="preview-summary">
         {doc ? (
           <>
-            解析出 <strong>{stats.pages}</strong> 个页面、<strong>{stats.widgets}</strong> 个组件、<strong>{stats.links}</strong> 个链接
+            <Rich
+              text={t('解析出 <b>{pages}</b> 个页面、<b>{widgets}</b> 个组件、<b>{links}</b> 个链接', {
+                pages: stats.pages,
+                widgets: stats.widgets,
+                links: stats.links,
+              })}
+            />
           </>
         ) : (
-          <span className="text-error">没有可导入的内容</span>
+          <span className="text-error">{t('没有可导入的内容')}</span>
         )}
       </div>
 
       {errors.length > 0 && (
         <div className="issues issues-error">
-          <div className="issues-title">{errors.length} 项有问题，已跳过{doc ? '（其余内容仍可导入）' : ''}</div>
+          <div className="issues-title">
+            {doc ? t('{count} 项有问题，已跳过（其余内容仍可导入）', { count: errors.length }) : t('{count} 项有问题，已跳过', { count: errors.length })}
+          </div>
           <ul>
             {errors.slice(0, MAX_ISSUES_SHOWN).map((issue, i) => (
               <li key={i}>
@@ -97,12 +112,12 @@ export function ImportPreview({ result, aiMode, onApplied }: ImportPreviewProps)
               </li>
             ))}
           </ul>
-          {errors.length > MAX_ISSUES_SHOWN && <div className="muted">还有 {errors.length - MAX_ISSUES_SHOWN} 条未显示</div>}
+          {errors.length > MAX_ISSUES_SHOWN && <div className="muted">{t('还有 {count} 条未显示', { count: errors.length - MAX_ISSUES_SHOWN })}</div>}
         </div>
       )}
       {warnings.length > 0 && (
         <details className="issues issues-warning">
-          <summary>{warnings.length} 条提示（已自动修正，通常无需处理）</summary>
+          <summary>{t('{count} 条提示（已自动修正，通常无需处理）', { count: warnings.length })}</summary>
           <ul>
             {warnings.slice(0, MAX_ISSUES_SHOWN).map((issue, i) => (
               <li key={i}>
@@ -114,7 +129,7 @@ export function ImportPreview({ result, aiMode, onApplied }: ImportPreviewProps)
       )}
       {aiMode && result.issues.length > 0 && (
         <Button size="sm" onClick={copyIssues}>
-          复制错误信息给 AI 修复
+          {t('复制错误信息给 AI 修复')}
         </Button>
       )}
 
@@ -124,13 +139,13 @@ export function ImportPreview({ result, aiMode, onApplied }: ImportPreviewProps)
             {doc.pages.map((page, i) => (
               <details key={i} open={doc.pages.length <= 3}>
                 <summary>
-                  {page.title} <span className="muted">（{page.widgets.length} 个组件）</span>
+                  {page.title} <span className="muted">{t('（{count} 个组件）', { count: page.widgets.length })}</span>
                 </summary>
                 <ul>
                   {page.widgets.slice(0, MAX_WIDGETS_SHOWN).map((w, j) => (
-                    <li key={j}>{widgetLabel(w)}</li>
+                    <li key={j}>{widgetLabel(w, t)}</li>
                   ))}
-                  {page.widgets.length > MAX_WIDGETS_SHOWN && <li className="muted">… 还有 {page.widgets.length - MAX_WIDGETS_SHOWN} 个</li>}
+                  {page.widgets.length > MAX_WIDGETS_SHOWN && <li className="muted">{t('… 还有 {count} 个', { count: page.widgets.length - MAX_WIDGETS_SHOWN })}</li>}
                 </ul>
               </details>
             ))}
@@ -140,9 +155,9 @@ export function ImportPreview({ result, aiMode, onApplied }: ImportPreviewProps)
             <div className="radio-row">
               {(
                 [
-                  ['append', '作为新页面追加'],
-                  ['merge', '并入同名页面'],
-                  ['replace', '替换全部现有页面'],
+                  ['append', t('作为新页面追加')],
+                  ['merge', t('并入同名页面')],
+                  ['replace', t('替换全部现有页面')],
                 ] as const
               ).map(([value, label]) => (
                 <label key={value} className="radio">
@@ -152,7 +167,7 @@ export function ImportPreview({ result, aiMode, onApplied }: ImportPreviewProps)
               ))}
             </div>
             <CheckboxField
-              label="跳过与现有数据网址相同的链接"
+              label={t('跳过与现有数据网址相同的链接')}
               checked={dedupe && mode !== 'replace'}
               disabled={mode === 'replace'}
               onChange={(e) => setDedupe(e.target.checked)}
@@ -160,7 +175,7 @@ export function ImportPreview({ result, aiMode, onApplied }: ImportPreviewProps)
           </div>
           <div className="form-actions">
             <Button variant={mode === 'replace' ? 'danger' : 'primary'} onClick={doImport}>
-              {mode === 'replace' ? '替换并导入' : '导入'}
+              {mode === 'replace' ? t('替换并导入') : t('导入')}
             </Button>
           </div>
         </>

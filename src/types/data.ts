@@ -360,7 +360,7 @@ export interface Settings {
    */
   searchEngine: string
   /**
-   * layoutMode: 布局方式，flow 自动整齐排列（空位自动补上，像手机桌面）| free 自由摆放（可以留空位）；缺省 flow
+   * layoutMode: 布局方式，flow 整齐排列（每行靠左、空位自动补上，一行不用排满，可以另起一行）| free 自由摆放（可以留空位）；缺省 flow
    */
   layoutMode?: 'flow' | 'free'
 }

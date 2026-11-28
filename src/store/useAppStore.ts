@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { t } from '@/i18n'
 import { createEmptyAppData, createPage, livePages, sanitizeAppData } from '@/lib/appData'
 import { newId } from '@/lib/id'
 import { placeSequentially, pushDownOverlaps, resizedLayout, type Size } from '@/lib/layout'
@@ -223,7 +224,7 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     addPage(title) {
-      const page = createPage(title.trim() || '新页面')
+      const page = createPage(title.trim() || t('新页面'))
       commit((data, now) => ({ ...data, updatedAt: now, pages: [...data.pages, { ...page, updatedAt: now }] }))
       get().setActivePage(page.id)
       return page.id
@@ -281,7 +282,7 @@ export const useAppStore = create<AppState>((set, get) => {
         ...page,
         widgets: page.widgets.map((w) => (ids.has(w.id) && !w.deleted ? { ...w, deleted: true, updatedAt: now } : w)),
       }))
-      return recordUndo(targets.length === 1 ? `删除「${widgetLabel(first)}」` : `删除 ${targets.length} 个组件`, before)
+      return recordUndo(targets.length === 1 ? t('删除「{title}」', { title: widgetLabel(first) }) : t('删除 {count} 个组件', { count: targets.length }), before)
     },
 
     moveWidget(fromPageId, widgetId, toPageId) {
@@ -329,7 +330,12 @@ export const useAppStore = create<AppState>((set, get) => {
         }
       })
       if (movedCount === 0) return 0
-      recordUndo(movedCount === 1 ? `把「${firstLabel}」移到「${targetTitle}」` : `把 ${movedCount} 个组件移到「${targetTitle}」`, before)
+      recordUndo(
+        movedCount === 1
+          ? t('把「{label}」移到「{title}」', { label: firstLabel, title: targetTitle })
+          : t('把 {count} 个组件移到「{title}」', { count: movedCount, title: targetTitle }),
+        before,
+      )
       return movedCount
     },
 
@@ -369,7 +375,7 @@ export const useAppStore = create<AppState>((set, get) => {
           return { ...w, props: { ...w.props, items }, updatedAt: now }
         }),
       }))
-      return recordUndo(`删除「${title || '该项'}」`, before)
+      return recordUndo(t('删除「{title}」', { title: title || t('该项') }), before)
     },
 
     applyLayouts(pageId, patches) {
@@ -420,13 +426,13 @@ export const useAppStore = create<AppState>((set, get) => {
           ],
         }
       })
-      return recordUndo(`展开链接组「${widgetLabel(target)}」`, before)
+      return recordUndo(t('展开链接组「{label}」', { label: widgetLabel(target) }), before)
     },
 
     mergeToGroup(pageId, widgetIds, title) {
       const before = get().data
       const ids = new Set(widgetIds)
-      const groupTitle = title.trim() || '新分组'
+      const groupTitle = title.trim() || t('新分组')
       withPage(pageId, (page, now) => {
         const links = page.widgets.filter((w) => ids.has(w.id) && !w.deleted && w.type === 'link')
         if (links.length < 2) return page
@@ -447,7 +453,7 @@ export const useAppStore = create<AppState>((set, get) => {
           ],
         }
       })
-      return recordUndo(`合并为链接组「${groupTitle}」`, before)
+      return recordUndo(t('合并为链接组「{title}」', { title: groupTitle }), before)
     },
 
     addToGroup(pageId, groupId, linkWidgetIds) {
@@ -488,7 +494,12 @@ export const useAppStore = create<AppState>((set, get) => {
       })
       if (result.added > 0) {
         const groupName = widgetLabel(target)
-        recordUndo(result.added === 1 ? `把「${firstTitle}」加入「${groupName}」` : `把 ${result.added} 个链接加入「${groupName}」`, before)
+        recordUndo(
+          result.added === 1
+            ? t('把「{title}」加入「{group}」', { title: firstTitle, group: groupName })
+            : t('把 {count} 个链接加入「{group}」', { count: result.added, group: groupName }),
+          before,
+        )
       }
       return result
     },
@@ -516,7 +527,7 @@ export const useAppStore = create<AppState>((set, get) => {
           ],
         }
       })
-      return recordUndo(`把「${title}」移出链接组`, before)
+      return recordUndo(t('把「{title}」移出链接组', { title }), before)
     },
 
     undo() {

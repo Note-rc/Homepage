@@ -1,0 +1,130 @@
+/**
+ * 预设网站与订阅源的英文名称、介绍。
+ * 预设数据本身（sites.ts / feeds.ts）用中文，英文界面从这里按 id 查；没有收录的 id 说明中文名和英文名一致，直接用原文。
+ * 注意：本文件不要 import 任何模块，保持纯数据。
+ */
+
+/** 网站预设：id → 英文名称（只收录名称和中文原文不同的） */
+export const SITE_TITLES_EN: Record<string, string> = {
+  baidu: 'Baidu',
+  wikipedia: 'Wikipedia',
+  doubao: 'Doubao',
+  tongyi: 'Tongyi Qianwen',
+  yuanbao: 'Tencent Yuanbao',
+  juejin: 'Juejin',
+  douyin: 'Douyin',
+  'netease-music': 'NetEase Cloud Music',
+  weibo: 'Weibo',
+  zhihu: 'Zhihu',
+  xiaohongshu: 'Xiaohongshu',
+  douban: 'Douban',
+  taobao: 'Taobao',
+  tmall: 'Tmall',
+  jd: 'JD.com',
+  pinduoduo: 'Pinduoduo',
+  'google-calendar': 'Google Calendar',
+  feishu: 'Feishu (Lark)',
+  yuque: 'Yuque',
+  'google-scholar': 'Google Scholar',
+  'google-translate': 'Google Translate',
+  'google-maps': 'Google Maps',
+  amap: 'Amap',
+  '36kr': '36Kr',
+  sspai: 'SSPAI',
+}
+
+/** 网站分类：id → 英文名称 */
+export const SITE_CATEGORIES_EN: Record<string, string> = {
+  search: 'Search',
+  ai: 'AI',
+  dev: 'Development',
+  video: 'Video & Music',
+  social: 'Social',
+  shopping: 'Shopping',
+  work: 'Productivity',
+  design: 'Design',
+  learn: 'Learning',
+  tools: 'Tools',
+  news: 'News',
+}
+
+/** 订阅源预设：id → 英文名称（只收录名称和中文原文不同的） */
+export const FEED_TITLES_EN: Record<string, string> = {
+  sspai: 'SSPAI',
+  '36kr': '36Kr',
+  ithome: 'ITHome',
+  ifanr: 'ifanr',
+  tmtpost: 'TMTPost',
+  geekpark: 'GeekPark',
+  appinn: 'Appinn',
+  iplaysoft: 'iPlaySoft',
+  v2ex: 'V2EX Latest',
+  'v2ex-hot': 'V2EX Hot',
+  ruanyf: "Ruan Yifeng's Blog",
+  infoq: 'InfoQ China',
+  oschina: 'OSChina',
+  'meituan-tech': 'Meituan Tech Blog',
+  'github-trending': 'GitHub Trending (Daily)',
+  chinanews: 'China News Service · Live',
+  'nyt-cn': 'NYT Chinese',
+  ftchinese: 'FT Chinese',
+  'dw-cn': 'DW Chinese',
+  'rfi-cn': 'RFI Chinese',
+  'zhihu-hot': 'Zhihu Hot List',
+  'zhihu-daily': 'Zhihu Daily',
+  'bilibili-popular': 'Bilibili · Popular',
+  'bilibili-hot-search': 'Bilibili · Trending Searches',
+  woshipm: 'Everyone Is a Product Manager',
+}
+
+/** 订阅源预设：id → 英文介绍 */
+export const FEED_DESCS_EN: Record<string, string> = {
+  sspai: 'Productivity and digital life',
+  '36kr': 'Tech and venture capital media',
+  ithome: 'Tech and gadget news',
+  ifanr: 'Bringing the future within reach',
+  tmtpost: 'In-depth business and technology',
+  cnbeta: 'IT industry news',
+  geekpark: 'Tech innovation and products',
+  solidot: 'News for nerds, stuff that matters',
+  appinn: 'Free, small and useful software',
+  iplaysoft: 'Software picks and reviews',
+  verge: 'Tech news, reviews and culture',
+  ars: 'In-depth tech reporting',
+  'mit-tr': 'Analysis of emerging technology',
+  v2ex: 'A community for creative workers',
+  'v2ex-hot': "Today's hot topics in the community",
+  ruanyf: 'A weekly for tech enthusiasts',
+  infoq: 'Software development knowledge and innovation',
+  oschina: 'Open-source tech news',
+  'meituan-tech': 'Engineering practices from a leading internet company',
+  hn: 'Front page; the order is the ranking',
+  lobsters: 'A tech-focused link aggregator',
+  'github-trending': 'Daily trending open-source projects (community maintained)',
+  'github-blog': 'The official GitHub blog',
+  devto: 'Articles from the developer community',
+  cloudflare: 'Networking, security and edge computing',
+  react: 'The official React blog',
+  'stackoverflow-blog': 'Software development and engineering culture',
+  chinanews: 'Rolling updates on domestic and world news',
+  'nyt-cn': 'Chinese-language reporting with an international view',
+  ftchinese: 'The Chinese edition of the Financial Times',
+  'dw-cn': 'Deutsche Welle in Chinese',
+  'rfi-cn': 'Chinese news from Radio France Internationale',
+  'zhihu-hot': "Zhihu's hottest questions right now; the order is the ranking",
+  'zhihu-daily': 'Hand-picked Q&A and long reads every day',
+  'bilibili-popular': 'Currently popular videos on Bilibili',
+  'bilibili-hot-search': 'Real-time trending searches on Bilibili; the order is the ranking',
+  producthunt: 'New products every day',
+  woshipm: 'A learning community for product and operations',
+  'css-tricks': 'Front-end and CSS tips',
+}
+
+/** 订阅源分类：id → 英文名称 */
+export const FEED_CATEGORIES_EN: Record<string, string> = {
+  tech: 'Tech News',
+  dev: 'Developers',
+  news: 'News',
+  community: 'Community & Video',
+  product: 'Product & Design',
+}

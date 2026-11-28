@@ -7,9 +7,10 @@ export default defineConfig({
   publicDir: 'src/public',
   modules: ['@wxt-dev/module-react'],
   manifest: {
-    name: 'Homepage 新标签页',
-    description:
-      '本地优先的新标签页：链接导航、常用网站快速添加、AI 友好的数据导入，数据可同步到自己的 Gist / WebDAV / 本地文件',
+    // 扩展名称和描述走 Chrome 的 _locales（src/public/_locales/{en,zh_CN}/messages.json），按浏览器语言显示
+    default_locale: 'en',
+    name: '__MSG_extName__',
+    description: '__MSG_extDescription__',
     // favicon：使用浏览器本地 favicon 缓存；unlimitedStorage：本地存储不受 10MB 限制
     // alarms：后台定时拉取其他设备的更新
     // geolocation：天气组件读取当前设备位置（Chrome 不允许把它设为可选权限；只有添加了天气组件才会真正去定位）

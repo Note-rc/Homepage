@@ -1,6 +1,9 @@
 import { useRef } from 'react'
 import { DEFAULT_BACKGROUND } from '@/lib/appData'
 import { SEARCH_ENGINES } from '@/lib/engines'
+import { setLanguagePreference } from '@/i18n/preference'
+import { useLanguage, useT } from '@/i18n/react'
+import type { LanguagePreference } from '@/i18n'
 import { newId } from '@/lib/id'
 import { deleteImage, saveImage } from '@/storage/images'
 import { useAppStore } from '@/store/useAppStore'
@@ -32,6 +35,8 @@ export interface SettingsDialogProps {
 }
 
 export function SettingsDialog({ onClose }: SettingsDialogProps) {
+  const t = useT()
+  const { preference } = useLanguage()
   const settings = useAppStore((s) => s.data.settings)
   const updateSettings = useAppStore((s) => s.updateSettings)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -47,37 +52,46 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
   const onImage = async (file: File | undefined) => {
     if (!file) return
     if (!file.type.startsWith('image/')) {
-      toast('请选择图片文件', 'error')
+      toast(t('请选择图片文件'), 'error')
       return
     }
     const id = newId()
     await saveImage(id, file)
     setBackground({ kind: 'image', value: id })
-    toast('背景图片已设置（仅保存在本机）')
+    toast(t('背景图片已设置（仅保存在本机）'))
     if (fileRef.current) fileRef.current.value = ''
   }
 
   return (
-    <Modal title="设置" onClose={onClose} width={620}>
+    <Modal title={t('设置')} onClose={onClose} width={620}>
       <div className="settings">
         <section>
-          <h3>外观</h3>
-          <SelectField label="主题" value={settings.theme} onChange={(e) => updateSettings({ theme: e.target.value as Settings['theme'] })}>
-            <option value="system">跟随系统</option>
-            <option value="light">浅色</option>
-            <option value="dark">深色</option>
+          <h3>{t('外观')}</h3>
+          <SelectField
+            label="语言 / Language"
+            value={preference}
+            onChange={(e) => void setLanguagePreference(e.target.value as LanguagePreference)}
+          >
+            <option value="auto">{t('跟随浏览器')}</option>
+            <option value="zh">简体中文</option>
+            <option value="en">English</option>
+          </SelectField>
+          <SelectField label={t('主题')} value={settings.theme} onChange={(e) => updateSettings({ theme: e.target.value as Settings['theme'] })}>
+            <option value="system">{t('跟随系统')}</option>
+            <option value="light">{t('浅色')}</option>
+            <option value="dark">{t('深色')}</option>
           </SelectField>
           <SelectField
-            label="布局方式"
+            label={t('布局方式')}
             value={settings.layoutMode ?? 'flow'}
             onChange={(e) => updateSettings({ layoutMode: e.target.value as 'flow' | 'free' })}
           >
-            <option value="flow">整齐排列（像手机桌面，自动靠拢、互相让位）</option>
-            <option value="free">自由摆放（保留空隙，不允许重叠）</option>
+            <option value="flow">{t('整齐排列（每行靠左、自动靠拢，一行不用排满，可随时另起一行）')}</option>
+            <option value="free">{t('自由摆放（保留空隙，不允许重叠）')}</option>
           </SelectField>
 
           <div className="field">
-            <span className="field-label">背景</span>
+            <span className="field-label">{t('背景')}</span>
             <div className="swatches">
               {GRADIENTS.map((g) => (
                 <button
@@ -85,7 +99,7 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
                   className={`swatch ${settings.background.value === g ? 'swatch-active' : ''}`}
                   style={{ background: g }}
                   onClick={() => setBackground({ kind: 'gradient', value: g })}
-                  aria-label="渐变背景"
+                  aria-label={t('渐变背景')}
                 />
               ))}
               {COLORS.map((c) => (
@@ -94,13 +108,13 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
                   className={`swatch ${settings.background.value === c ? 'swatch-active' : ''}`}
                   style={{ background: c }}
                   onClick={() => setBackground({ kind: 'color', value: c })}
-                  aria-label="纯色背景"
+                  aria-label={t('纯色背景')}
                 />
               ))}
               <input
                 type="color"
                 className="swatch swatch-picker"
-                title="自定义颜色"
+                title={t('自定义颜色')}
                 value={settings.background.kind === 'color' ? settings.background.value : '#0b0d1a'}
                 onChange={(e) => setBackground({ kind: 'color', value: e.target.value })}
               />
@@ -108,17 +122,17 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
             <div className="analyzer-bar">
               <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => void onImage(e.target.files?.[0])} />
               <Button size="sm" onClick={() => fileRef.current?.click()}>
-                上传本地图片
+                {t('上传本地图片')}
               </Button>
-              <span className="muted">图片只保存在本机，不参与同步和导出</span>
+              <span className="muted">{t('图片只保存在本机，不参与同步和导出')}</span>
             </div>
           </div>
         </section>
 
         <section>
-          <h3>搜索</h3>
+          <h3>{t('搜索')}</h3>
           <SelectField
-            label="搜索面板无结果时使用的搜索引擎"
+            label={t('搜索面板无结果时使用的搜索引擎')}
             value={settings.searchEngine}
             onChange={(e) => updateSettings({ searchEngine: e.target.value })}
           >
@@ -131,7 +145,7 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
         </section>
 
         <section>
-          <h3>数据同步</h3>
+          <h3>{t('数据同步')}</h3>
           <SyncSettings />
         </section>
       </div>

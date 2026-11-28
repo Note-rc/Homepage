@@ -1,6 +1,8 @@
 import { Button } from '@/components/basic/Button'
 import { Icon } from '@/components/basic/Icon'
 import { useFeed } from '@/hooks/useFeed'
+import { intlLocale } from '@/i18n'
+import { useLanguage, useT } from '@/i18n/react'
 import { formatAge, type FeedItem } from '@/lib/feed'
 import { hostOf } from '@/lib/url'
 import type { RssWidget as RssWidgetData } from '@/types/data'
@@ -47,6 +49,8 @@ function RssRow({ item, editMode }: RssRowProps) {
 }
 
 export function RssWidget({ widget, editMode }: RssWidgetProps) {
+  const t = useT()
+  const { locale } = useLanguage()
   const { title, feedUrl, maxItems = 20, refreshMinutes = 30 } = widget.props
   const feed = useFeed(widget.id, feedUrl, refreshMinutes)
   const items = feed.items.slice(0, maxItems)
@@ -54,14 +58,14 @@ export function RssWidget({ widget, editMode }: RssWidgetProps) {
 
   let body
   if (!feed.loaded && items.length === 0) {
-    body = <div className="rss-state">加载中…</div>
+    body = <div className="rss-state">{t('加载中…')}</div>
   } else if (items.length === 0 && feed.needPermission) {
     body = (
       <div className="rss-state">
-        <div>需要授权访问 {host}</div>
-        <div className="rss-state-hint">才能读取这个订阅源</div>
+        <div>{t('需要授权访问 {host}', { host })}</div>
+        <div className="rss-state-hint">{t('才能读取这个订阅源')}</div>
         <Button size="sm" variant="primary" className="no-drag" onClick={() => void feed.authorize()}>
-          授权访问
+          {t('授权访问')}
         </Button>
       </div>
     )
@@ -70,12 +74,12 @@ export function RssWidget({ widget, editMode }: RssWidgetProps) {
       <div className="rss-state">
         <div className="text-error">{feed.error}</div>
         <Button size="sm" className="no-drag" onClick={feed.refresh}>
-          重试
+          {t('重试')}
         </Button>
       </div>
     )
   } else if (items.length === 0) {
-    body = <div className="rss-state">订阅源里暂时没有文章</div>
+    body = <div className="rss-state">{t('订阅源里暂时没有文章')}</div>
   } else {
     body = (
       <>
@@ -86,17 +90,17 @@ export function RssWidget({ widget, editMode }: RssWidgetProps) {
         </div>
         {feed.needPermission && (
           <div className="rss-banner">
-            <span>需要授权才能更新</span>
+            <span>{t('需要授权才能更新')}</span>
             <button type="button" className="no-drag" onClick={() => void feed.authorize()}>
-              授权
+              {t('授权')}
             </button>
           </div>
         )}
         {!feed.needPermission && feed.error && (
           <div className="rss-banner rss-banner-error" title={feed.error}>
-            <span>更新失败，显示的是缓存</span>
+            <span>{t('更新失败，显示的是缓存')}</span>
             <button type="button" className="no-drag" onClick={feed.refresh}>
-              重试
+              {t('重试')}
             </button>
           </div>
         )}
@@ -104,7 +108,9 @@ export function RssWidget({ widget, editMode }: RssWidgetProps) {
     )
   }
 
-  const updated = feed.fetchedAt ? `更新于 ${new Date(feed.fetchedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}` : ''
+  const updated = feed.fetchedAt
+    ? t('更新于 {time}', { time: new Date(feed.fetchedAt).toLocaleTimeString(intlLocale(locale), { hour: '2-digit', minute: '2-digit' }) })
+    : ''
 
   return (
     <div className="rss">
@@ -115,8 +121,8 @@ export function RssWidget({ widget, editMode }: RssWidgetProps) {
         <button
           type="button"
           className={`rss-refresh no-drag ${feed.refreshing ? 'is-spinning' : ''}`}
-          title={feed.refreshing ? '正在更新…' : `立即刷新${updated ? `（${updated}）` : ''}`}
-          aria-label="立即刷新"
+          title={feed.refreshing ? t('正在更新…') : updated ? t('立即刷新（{updated}）', { updated }) : t('立即刷新')}
+          aria-label={t('立即刷新')}
           disabled={feed.refreshing}
           onClick={feed.refresh}
         >

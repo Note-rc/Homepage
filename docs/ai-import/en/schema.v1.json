@@ -1,0 +1,275 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "homepage-import/v1",
+      "description": "Fixed value \"homepage-import/v1\""
+    },
+    "meta": {
+      "description": "Where the data came from; does not affect the import",
+      "type": "object",
+      "properties": {
+        "source": {
+          "description": "Name of the source, e.g. homely",
+          "type": "string"
+        },
+        "note": {
+          "description": "A note, e.g. \"one page per group\"",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/ImportPage"
+      },
+      "description": "The pages, in array order"
+    }
+  },
+  "required": [
+    "format",
+    "pages"
+  ],
+  "additionalProperties": false,
+  "description": "Homepage import document v1",
+  "definitions": {
+    "ImportPage": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Page name, required"
+        },
+        "widgets": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/ImportLink"
+              },
+              {
+                "$ref": "#/definitions/ImportLinkGroup"
+              },
+              {
+                "$ref": "#/definitions/ImportRss"
+              },
+              {
+                "$ref": "#/definitions/ImportBuiltinWidget"
+              }
+            ]
+          },
+          "description": "Widgets on the page, laid out automatically in array order; no coordinates needed"
+        }
+      },
+      "required": [
+        "title",
+        "widgets"
+      ],
+      "additionalProperties": false,
+      "description": "A page"
+    },
+    "ImportLink": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "link",
+          "description": "Always \"link\": a single website"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Display name, required"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "description": "URL, required; https:// is added when the scheme is missing"
+        },
+        "icon": {
+          "description": "Icon: auto (default; matches a well-known site logo by domain, otherwise uses the favicon) | preset:<id> | emoji:<character> | text:<1 to 2 characters> | url:<image address>",
+          "type": "string"
+        },
+        "color": {
+          "description": "Accent color: hex (e.g. #4f46e5) or primary/success/danger/warning/info/light/dark",
+          "type": "string"
+        },
+        "openInNewTab": {
+          "description": "Whether to open in a new tab, default false",
+          "type": "boolean"
+        },
+        "tags": {
+          "description": "Tags, used only for search; can be used to keep the original grouping",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "size": {
+          "description": "Only for a standalone link on a page: S is a 1×1 small tile, M a 2×1 bar, L a 2×2 large tile; default S",
+          "type": "string",
+          "enum": [
+            "S",
+            "M",
+            "L"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "url"
+      ],
+      "additionalProperties": false,
+      "description": "A single website"
+    },
+    "ImportLinkGroup": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "linkGroup",
+          "description": "Always \"linkGroup\": a titled list of links"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Group title, required"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/ImportLink"
+              },
+              {
+                "$ref": "#/definitions/ImportFolder"
+              },
+              {
+                "$ref": "#/definitions/ImportHeading"
+              }
+            ]
+          },
+          "description": "Nodes in the group, shown in order"
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "items"
+      ],
+      "additionalProperties": false,
+      "description": "A titled list of links"
+    },
+    "ImportFolder": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "folder",
+          "description": "Always \"folder\": a drop-down folder"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Folder name, required"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/ImportLink"
+              },
+              {
+                "$ref": "#/definitions/ImportHeading"
+              }
+            ]
+          },
+          "description": "link or heading items inside the folder; folders cannot be nested"
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "A drop-down folder"
+    },
+    "ImportHeading": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "heading",
+          "description": "Always \"heading\": only a separator heading"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Heading text, required"
+        }
+      },
+      "required": [
+        "type",
+        "title"
+      ],
+      "additionalProperties": false,
+      "description": "A separator heading without a link"
+    },
+    "ImportRss": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "rss",
+          "description": "Always \"rss\": an RSS / Atom subscription"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Widget title, required"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Feed address (the RSS / Atom feed URL), required; https:// is added when the scheme is missing"
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "url"
+      ],
+      "additionalProperties": false,
+      "description": "An RSS subscription that shows the latest articles of a feed"
+    },
+    "ImportBuiltinWidget": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "clock",
+            "todo",
+            "search",
+            "weather"
+          ],
+          "description": "Built-in widget type; weather shows the weather and locates the current position automatically"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "A built-in widget; no other fields needed"
+    }
+  }
+}

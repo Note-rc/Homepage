@@ -73,3 +73,14 @@ export async function setLocal<T>(key: string, value: T): Promise<void> {
 export async function removeLocal(key: string): Promise<void> {
   await rawRemove(LOCAL_PREFIX + key)
 }
+
+/** 监听设备本地数据（getLocal / setLocal 写入的）的变化，包括其他页面和后台的修改，返回取消订阅函数 */
+export function subscribeLocal<T>(key: string, callback: (value: T | undefined) => void): () => void {
+  if (!hasChromeStorage()) return () => {}
+  const storageKey = LOCAL_PREFIX + key
+  const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+    if (area === 'local' && changes[storageKey]) callback(changes[storageKey].newValue as T | undefined)
+  }
+  chrome.storage.onChanged.addListener(listener)
+  return () => chrome.storage.onChanged.removeListener(listener)
+}

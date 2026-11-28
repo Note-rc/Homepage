@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { t } from '@/i18n'
+import { useT } from '@/i18n/react'
 import { newId } from '@/lib/id'
 import { normalizeUrl } from '@/lib/url'
 import type { FolderItem, HeadingItem, LinkGroupProps, LinkItem, LinkNode } from '@/types/data'
@@ -37,6 +39,7 @@ function move<T>(list: T[], index: number, delta: -1 | 1): T[] {
 }
 
 function NodeListEditor({ nodes, onChange, allowFolder, invalidIds }: NodeListEditorProps) {
+  const t = useT()
   const patch = (index: number, value: LinkNode) => onChange(nodes.map((n, i) => (i === index ? value : n)))
 
   return (
@@ -45,10 +48,10 @@ function NodeListEditor({ nodes, onChange, allowFolder, invalidIds }: NodeListEd
         <div key={node.id} className={`node-row node-${node.type}`}>
           <div className="node-line">
             <div className="node-order">
-              <button type="button" onClick={() => onChange(move(nodes, index, -1))} aria-label="上移" disabled={index === 0}>
+              <button type="button" onClick={() => onChange(move(nodes, index, -1))} aria-label={t('上移')} disabled={index === 0}>
                 ↑
               </button>
-              <button type="button" onClick={() => onChange(move(nodes, index, 1))} aria-label="下移" disabled={index === nodes.length - 1}>
+              <button type="button" onClick={() => onChange(move(nodes, index, 1))} aria-label={t('下移')} disabled={index === nodes.length - 1}>
                 ↓
               </button>
             </div>
@@ -57,7 +60,7 @@ function NodeListEditor({ nodes, onChange, allowFolder, invalidIds }: NodeListEd
                 <input
                   className="input"
                   value={node.title}
-                  placeholder="名称"
+                  placeholder={t('名称')}
                   onChange={(e) => patch(index, { ...node, title: e.target.value })}
                 />
                 <input
@@ -72,7 +75,7 @@ function NodeListEditor({ nodes, onChange, allowFolder, invalidIds }: NodeListEd
               <input
                 className="input input-heading"
                 value={node.title}
-                placeholder="分隔标题"
+                placeholder={t('分隔标题')}
                 onChange={(e) => patch(index, { ...node, title: e.target.value })}
               />
             )}
@@ -80,11 +83,11 @@ function NodeListEditor({ nodes, onChange, allowFolder, invalidIds }: NodeListEd
               <input
                 className="input input-folder"
                 value={node.title}
-                placeholder="文件夹名称"
+                placeholder={t('文件夹名称')}
                 onChange={(e) => patch(index, { ...node, title: e.target.value })}
               />
             )}
-            <button type="button" className="node-remove" onClick={() => onChange(nodes.filter((_, i) => i !== index))} aria-label="删除">
+            <button type="button" className="node-remove" onClick={() => onChange(nodes.filter((_, i) => i !== index))} aria-label={t('删除')}>
               <Icon name="close" size={14} />
             </button>
           </div>
@@ -102,14 +105,14 @@ function NodeListEditor({ nodes, onChange, allowFolder, invalidIds }: NodeListEd
       ))}
       <div className="node-add">
         <Button size="sm" onClick={() => onChange([...nodes, { id: newId(), type: 'link', title: '', url: '' } as LinkItem])}>
-          + 链接
+          {t('+ 链接')}
         </Button>
         <Button size="sm" onClick={() => onChange([...nodes, { id: newId(), type: 'heading', title: '' } as HeadingItem])}>
-          + 分隔标题
+          {t('+ 分隔标题')}
         </Button>
         {allowFolder && (
           <Button size="sm" onClick={() => onChange([...nodes, { id: newId(), type: 'folder', title: '', children: [] } as FolderItem])}>
-            + 文件夹
+            {t('+ 文件夹')}
           </Button>
         )}
       </div>
@@ -150,7 +153,7 @@ function cleanNodes(nodes: LinkNode[], invalid: Set<string>): LinkNode[] {
     } else {
       const children = cleanNodes(node.children, invalid) as FolderItem['children']
       if (children.length || node.title.trim()) {
-        result.push({ ...node, title: node.title.trim() || '文件夹', children })
+        result.push({ ...node, title: node.title.trim() || t('文件夹'), children })
       }
     }
   }
@@ -158,6 +161,7 @@ function cleanNodes(nodes: LinkNode[], invalid: Set<string>): LinkNode[] {
 }
 
 export function GroupEditorDialog({ initial, onSave, onClose }: GroupEditorDialogProps) {
+  const t = useT()
   const [title, setTitle] = useState(initial.title)
   const [items, setItems] = useState<LinkNode[]>(initial.items)
   const [invalidIds, setInvalidIds] = useState<Set<string>>(new Set())
@@ -170,26 +174,26 @@ export function GroupEditorDialog({ initial, onSave, onClose }: GroupEditorDialo
       setItems(cleaned)
       return
     }
-    onSave({ title: title.trim() || '未命名分组', items: cleaned })
+    onSave({ title: title.trim() || t('未命名分组'), items: cleaned })
   }
 
   return (
     <Modal
-      title="编辑链接组"
+      title={t('编辑链接组')}
       onClose={onClose}
       width={640}
       footer={
         <>
-          {invalidIds.size > 0 && <span className="footer-error">有 {invalidIds.size} 个链接网址不合法，请修正后保存</span>}
-          <Button onClick={onClose}>取消</Button>
+          {invalidIds.size > 0 && <span className="footer-error">{t('有 {count} 个链接网址不合法，请修正后保存', { count: invalidIds.size })}</span>}
+          <Button onClick={onClose}>{t('取消')}</Button>
           <Button variant="primary" onClick={save}>
-            保存
+            {t('保存')}
           </Button>
         </>
       }
     >
-      <TextField label="分组标题" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
-      <div className="field-label node-label">内容</div>
+      <TextField label={t('分组标题')} value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
+      <div className="field-label node-label">{t('内容')}</div>
       <NodeListEditor nodes={items} onChange={setItems} allowFolder invalidIds={invalidIds} />
     </Modal>
   )

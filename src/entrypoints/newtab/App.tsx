@@ -11,11 +11,13 @@ import { ImportDialog } from '@/components/import/ImportDialog'
 import { useBackgroundStyle, useTheme } from '@/hooks/useAppearance'
 import { useFileSync } from '@/hooks/useFileSync'
 import { useUndoShortcut } from '@/hooks/useUndoShortcut'
+import { useT } from '@/i18n/react'
 import { flushPendingSave, selectActivePage, useAppStore } from '@/store/useAppStore'
 
 type DialogName = 'search' | 'add' | 'import' | 'export' | 'settings' | null
 
 export default function App() {
+  const t = useT()
   const ready = useAppStore((s) => s.ready)
   const init = useAppStore((s) => s.init)
   const settings = useAppStore((s) => s.data.settings)
@@ -25,6 +27,11 @@ export default function App() {
   useEffect(() => {
     void init()
   }, [init])
+
+  // 标签页标题跟随界面语言
+  useEffect(() => {
+    document.title = t('新标签页')
+  }, [t])
 
   useTheme(settings.theme)
   const backgroundStyle = useBackgroundStyle(settings.background)

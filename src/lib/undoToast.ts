@@ -1,4 +1,5 @@
 import { dismissToast, toast } from '@/components/basic/Toast'
+import { t } from '@/i18n'
 import { peekUndoLabel, useAppStore } from '@/store/useAppStore'
 
 /** 撤销提示的去重 key：屏幕上永远只有最近一次操作的撤销入口，点「撤销」撤销的就是它 */
@@ -10,7 +11,7 @@ const UNDO_TOAST_MS = 6000
 export function undoLast(): void {
   const label = useAppStore.getState().undo()
   dismissToast(UNDO_TOAST_KEY)
-  toast(label ? `已撤销：${label}` : '没有可撤销的操作')
+  toast(label ? t('已撤销：{label}', { label }) : t('没有可撤销的操作'))
 }
 
 /**
@@ -20,9 +21,9 @@ export function undoLast(): void {
 export function toastUndoable(note = ''): void {
   const label = peekUndoLabel()
   if (!label) return
-  toast(`已${label}${note}`, 'info', {
+  toast(t('已{label}{note}', { label, note }), 'info', {
     key: UNDO_TOAST_KEY,
     duration: UNDO_TOAST_MS,
-    action: { label: '撤销', onSelect: undoLast },
+    action: { label: t('撤销'), onSelect: undoLast },
   })
 }

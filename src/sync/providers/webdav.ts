@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { SyncConflictError, type RemoteSnapshot, type SyncProvider, type WebDavConfig } from '../types'
 
 export const WEBDAV_FILE = 'homepage-data.json'
@@ -41,9 +42,9 @@ export class WebDavProvider implements SyncProvider {
     try {
       res = await fetch(url, { ...init, headers: this.headers(init.headers) })
     } catch {
-      throw new Error('无法连接 WebDAV 服务器：请检查地址，并确认已授予该域名的访问权限')
+      throw new Error(t('无法连接 WebDAV 服务器：请检查地址，并确认已授予该域名的访问权限'))
     }
-    if (res.status === 401) throw new Error('WebDAV 用户名或密码不正确（坚果云请使用「应用密码」）')
+    if (res.status === 401) throw new Error(t('WebDAV 用户名或密码不正确（坚果云请使用「应用密码」）'))
     return res
   }
 
@@ -53,14 +54,14 @@ export class WebDavProvider implements SyncProvider {
 
   async test(): Promise<void> {
     const res = await this.request(this.dirUrl, { method: 'PROPFIND', headers: { Depth: '0' } })
-    if (res.status === 404) throw new Error('目录不存在，请先在网盘里创建该目录')
-    if (res.status !== 207 && !res.ok) throw new Error(`连接 WebDAV 失败（${res.status}）`)
+    if (res.status === 404) throw new Error(t('目录不存在，请先在网盘里创建该目录'))
+    if (res.status !== 207 && !res.ok) throw new Error(t('连接 WebDAV 失败（{status}）', { status: res.status }))
   }
 
   async pull(): Promise<RemoteSnapshot | null> {
     const res = await this.request(this.fileUrl, { method: 'GET', cache: 'no-store' })
     if (res.status === 404) return null
-    if (!res.ok) throw new Error(`读取 WebDAV 文件失败（${res.status}）`)
+    if (!res.ok) throw new Error(t('读取 WebDAV 文件失败（{status}）', { status: res.status }))
     const data = await res.text()
     if (!data.trim()) return null
     return { data, revision: this.revisionOf(res) ?? String(data.length) }
@@ -81,8 +82,8 @@ export class WebDavProvider implements SyncProvider {
       body: data,
     })
     if (res.status === 412) throw new SyncConflictError()
-    if (res.status === 409 || res.status === 404) throw new Error('目录不存在，请先在网盘里创建该目录')
-    if (!res.ok) throw new Error(`写入 WebDAV 文件失败（${res.status}）`)
+    if (res.status === 409 || res.status === 404) throw new Error(t('目录不存在，请先在网盘里创建该目录'))
+    if (!res.ok) throw new Error(t('写入 WebDAV 文件失败（{status}）', { status: res.status }))
 
     const head = await this.request(this.fileUrl, { method: 'HEAD', cache: 'no-store' })
     return { revision: (head.ok ? this.revisionOf(head) : null) ?? String(Date.now()) }

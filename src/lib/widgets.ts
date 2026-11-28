@@ -11,6 +11,7 @@ import type {
   WeatherProps,
   Widget,
 } from '@/types/data'
+import { msg, t, type PlainMsgKey } from '@/i18n'
 import { newId } from './id'
 import { defaultSize, placeSequentially, type LinkSize, type Size } from './layout'
 
@@ -114,7 +115,7 @@ export function findNodeTitle(items: LinkNode[], nodeId: string): string | undef
   return undefined
 }
 
-/** 组件在提示语里的名字：有标题的用标题，其余用类型名 */
+/** 组件在提示语里的名字：有标题的用标题，其余用类型名（按当前界面语言翻译，在事件处理里调用） */
 export function widgetLabel(widget: Widget): string {
   switch (widget.type) {
     case 'link':
@@ -122,20 +123,20 @@ export function widgetLabel(widget: Widget): string {
     case 'linkGroup':
     case 'todo':
     case 'rss':
-      return widget.props.title || WIDGET_TYPE_NAMES[widget.type]
+      return widget.props.title || t(WIDGET_TYPE_NAMES[widget.type])
     default:
-      return WIDGET_TYPE_NAMES[widget.type]
+      return t(WIDGET_TYPE_NAMES[widget.type])
   }
 }
 
-const WIDGET_TYPE_NAMES: Record<Widget['type'], string> = {
-  link: '链接',
-  linkGroup: '链接组',
-  clock: '时钟',
-  todo: '待办',
-  search: '搜索框',
-  rss: 'RSS 订阅',
-  weather: '天气',
+const WIDGET_TYPE_NAMES: Record<Widget['type'], PlainMsgKey> = {
+  link: msg('链接'),
+  linkGroup: msg('链接组'),
+  clock: msg('时钟'),
+  todo: msg('待办'),
+  search: msg('搜索框'),
+  rss: msg('RSS 订阅'),
+  weather: msg('天气'),
 }
 
 /** 链接 props 生成链接节点（用于链接 <-> 链接组互转） */

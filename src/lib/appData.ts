@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { SCHEMA_VERSION, type AppData, type GridPosition, type Page, type Settings, type Widget } from '@/types/data'
 import { newId } from './id'
 import { pushDownOverlaps } from './layout'
@@ -19,13 +20,13 @@ export function createPage(title: string, now = Date.now()): Page {
   return { id: newId(), title, widgets: [], updatedAt: now }
 }
 
-/** 全新安装时的初始数据：一个空的"首页" */
+/** 全新安装时的初始数据：一个空的默认页面（名称按当时的界面语言，创建后属于用户数据，不再随语言变化） */
 export function createEmptyAppData(now = Date.now()): AppData {
   return {
     schemaVersion: SCHEMA_VERSION,
     deviceId: newId(),
     updatedAt: now,
-    pages: [createPage('首页', now)],
+    pages: [createPage(t('首页'), now)],
     settings: createDefaultSettings(),
   }
 }
@@ -68,7 +69,7 @@ export function sanitizeAppData(raw: AppData): AppData {
   }))
   if (fromVersion < 2) pages = pages.map(migratePageV1)
   // 至少保留一个未删除的页面，否则界面没有可显示的内容
-  if (!pages.some((p) => !p.deleted)) pages.push(createPage('首页'))
+  if (!pages.some((p) => !p.deleted)) pages.push(createPage(t('首页')))
   return {
     schemaVersion: SCHEMA_VERSION,
     deviceId: raw.deviceId || newId(),

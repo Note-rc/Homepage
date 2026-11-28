@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useT } from '@/i18n/react'
 import { Button } from './basic/Button'
 import { TextField } from './basic/Field'
 import { Modal } from './basic/Modal'
@@ -23,6 +24,7 @@ export interface PageNameDialogProps {
 }
 
 export function PageNameDialog({ title, initial = '', onSubmit, onClose }: PageNameDialogProps) {
+  const t = useT()
   const [name, setName] = useState(initial)
   const submit = () => name.trim() && onSubmit(name.trim())
 
@@ -33,9 +35,9 @@ export function PageNameDialog({ title, initial = '', onSubmit, onClose }: PageN
       width={400}
       footer={
         <>
-          <Button onClick={onClose}>取消</Button>
+          <Button onClick={onClose}>{t('取消')}</Button>
           <Button variant="primary" disabled={!name.trim()} onClick={submit}>
-            确定
+            {t('确定')}
           </Button>
         </>
       }
@@ -46,7 +48,7 @@ export function PageNameDialog({ title, initial = '', onSubmit, onClose }: PageN
           submit()
         }}
       >
-        <TextField label="页面名称" value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={30} />
+        <TextField label={t('页面名称')} value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={30} />
       </form>
     </Modal>
   )

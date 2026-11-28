@@ -1,19 +1,22 @@
 import { useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/basic/Button'
 import { TextArea } from '@/components/basic/Field'
+import { Rich } from '@/components/basic/Rich'
 import { toast } from '@/components/basic/Toast'
+import { msg } from '@/i18n'
+import { useT } from '@/i18n/react'
 import { analyzeInput } from '@/importers/analyze'
 import type { InputFormat } from '@/importers/types'
 import { useAppStore } from '@/store/useAppStore'
 import { ImportPreview } from './ImportPreview'
 
-const FORMAT_LABELS: Record<InputFormat, string> = {
-  'import-doc': 'homepage-import/v1 文档',
-  homely: 'Homely Links JSON',
-  netscape: '浏览器书签 HTML',
-  'app-backup': '本应用的完整备份',
-  unknown: '未知格式',
-}
+const FORMAT_LABELS = {
+  'import-doc': msg('homepage-import/v1 文档'),
+  homely: msg('Homely Links JSON'),
+  netscape: msg('浏览器书签 HTML'),
+  'app-backup': msg('本应用的完整备份'),
+  unknown: msg('未知格式'),
+} satisfies Record<InputFormat, string>
 
 export interface PasteAnalyzerProps {
   /**
@@ -31,6 +34,7 @@ export interface PasteAnalyzerProps {
 }
 
 export function PasteAnalyzer({ aiMode, placeholder, onApplied }: PasteAnalyzerProps) {
+  const t = useT()
   const replaceData = useAppStore((s) => s.replaceData)
   const [text, setText] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
@@ -41,7 +45,7 @@ export function PasteAnalyzer({ aiMode, placeholder, onApplied }: PasteAnalyzerP
     try {
       setText(await file.text())
     } catch {
-      toast('读取文件失败', 'error')
+      toast(t('读取文件失败'), 'error')
     }
     if (fileRef.current) fileRef.current.value = ''
   }
@@ -51,26 +55,26 @@ export function PasteAnalyzer({ aiMode, placeholder, onApplied }: PasteAnalyzerP
       <TextArea
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={placeholder ?? '粘贴 JSON 或书签 HTML，也可以选择文件'}
+        placeholder={placeholder ?? t('粘贴 JSON 或书签 HTML，也可以选择文件')}
         rows={7}
         spellCheck={false}
       />
       <div className="analyzer-bar">
         <input ref={fileRef} type="file" accept=".json,.html,.htm,.txt" hidden onChange={(e) => void onFile(e.target.files?.[0])} />
         <Button size="sm" onClick={() => fileRef.current?.click()}>
-          选择文件
+          {t('选择文件')}
         </Button>
         {text && (
           <Button size="sm" variant="ghost" onClick={() => setText('')}>
-            清空
+            {t('清空')}
           </Button>
         )}
-        {analysis && analysis.format !== 'unknown' && <span className="muted">识别为：{FORMAT_LABELS[analysis.format]}</span>}
+        {analysis && analysis.format !== 'unknown' && <span className="muted">{t('识别为：{format}', { format: t(FORMAT_LABELS[analysis.format]) })}</span>}
       </div>
 
       {analysis?.fatal && (
         <div className="issues issues-error">
-          <div className="issues-title">无法解析</div>
+          <div className="issues-title">{t('无法解析')}</div>
           <div>{analysis.fatal}</div>
         </div>
       )}
@@ -78,19 +82,23 @@ export function PasteAnalyzer({ aiMode, placeholder, onApplied }: PasteAnalyzerP
       {analysis?.format === 'app-backup' && analysis.backup && (
         <div className="preview">
           <div className="preview-summary">
-            这是一份完整备份，包含 <strong>{analysis.backup.pages.filter((p) => !p.deleted).length}</strong> 个页面。恢复会<strong>覆盖当前所有数据</strong>。
+            <Rich
+              text={t('这是一份完整备份，包含 <b>{count}</b> 个页面。恢复会<b>覆盖当前所有数据</b>。', {
+                count: analysis.backup.pages.filter((p) => !p.deleted).length,
+              })}
+            />
           </div>
           <div className="form-actions">
             <Button
               variant="danger"
               onClick={() => {
-                if (!window.confirm('恢复备份会覆盖当前所有页面和设置，确定继续吗？')) return
+                if (!window.confirm(t('恢复备份会覆盖当前所有页面和设置，确定继续吗？'))) return
                 replaceData(analysis.backup!)
-                toast('已恢复备份')
+                toast(t('已恢复备份'))
                 onApplied()
               }}
             >
-              恢复备份
+              {t('恢复备份')}
             </Button>
           </div>
         </div>

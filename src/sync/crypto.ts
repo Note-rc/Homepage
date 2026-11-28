@@ -1,3 +1,5 @@
+import { t } from '@/i18n'
+
 /**
  * 可选的端到端加密：上传前用口令加密，云端只看到密文。
  * PBKDF2-SHA256（200k 次）派生 AES-GCM-256 密钥，每次加密使用新的随机 salt 与 iv。
@@ -82,6 +84,6 @@ export async function decryptText(text: string, passphrase: string): Promise<str
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(envelope.iv) }, key, fromBase64(envelope.data))
     return new TextDecoder().decode(plain)
   } catch {
-    throw new Error('解密失败：口令不正确，或云端数据已损坏')
+    throw new Error(t('解密失败：口令不正确，或云端数据已损坏'))
   }
 }

@@ -1,3 +1,4 @@
+import { msg, type PlainMsgKey, type TFunction } from '@/i18n'
 import type { GridPosition, WidgetType } from '@/types/data'
 
 /**
@@ -47,9 +48,9 @@ export interface SizePreset extends Size {
    */
   id: string
   /**
-   * label: 菜单里显示的名称
+   * name: 尺寸名称（翻译键，菜单里用 sizePresetLabel 生成显示文案）；没有时只显示 w×h
    */
-  label: string
+  name?: PlainMsgKey
 }
 
 export const LINK_SIZES: Record<LinkSize, Size> = {
@@ -65,22 +66,29 @@ export function linkSizeOf(size: Size): LinkSize {
   return 'S'
 }
 
-const preset = (w: number, h: number, name?: string): SizePreset => ({
-  id: `${w}x${h}`,
-  label: name ? `${name} · ${w}×${h}` : `${w}×${h}`,
-  w,
-  h,
-})
+const preset = (w: number, h: number, name?: PlainMsgKey): SizePreset => ({ id: `${w}x${h}`, name, w, h })
+
+/** 右键菜单里显示的尺寸名称，如「小 · 2×2」 */
+export function sizePresetLabel(preset: SizePreset, t: TFunction): string {
+  return preset.name ? `${t(preset.name)} · ${preset.w}×${preset.h}` : `${preset.w}×${preset.h}`
+}
+
+const SMALL = msg('小')
+const MEDIUM = msg('中')
+const LARGE = msg('大')
+const WIDE = msg('宽')
+const TALL = msg('高')
+const FULL = msg('通栏')
 
 /** 各组件在右键菜单里可选的尺寸（同时也可以在编辑模式下拖右下角自由缩放） */
 export const SIZE_PRESETS: Record<WidgetType, SizePreset[]> = {
-  link: [preset(1, 1, '小'), preset(2, 1, '中'), preset(2, 2, '大')],
-  linkGroup: [preset(2, 2, '小'), preset(3, 3, '中'), preset(4, 4, '大'), preset(4, 2, '宽'), preset(2, 4, '高')],
-  clock: [preset(2, 1, '小'), preset(3, 1, '中'), preset(3, 2, '大'), preset(4, 2, '宽')],
-  todo: [preset(2, 3, '小'), preset(3, 4, '中'), preset(4, 5, '大')],
-  search: [preset(4, 1, '小'), preset(6, 1, '中'), preset(12, 1, '通栏')],
-  rss: [preset(3, 3, '小'), preset(3, 4, '中'), preset(4, 5, '大'), preset(4, 3, '宽')],
-  weather: [preset(2, 1, '小'), preset(2, 2, '中'), preset(3, 2, '宽'), preset(4, 2, '大')],
+  link: [preset(1, 1, SMALL), preset(2, 1, MEDIUM), preset(2, 2, LARGE)],
+  linkGroup: [preset(2, 2, SMALL), preset(3, 3, MEDIUM), preset(4, 4, LARGE), preset(4, 2, WIDE), preset(2, 4, TALL)],
+  clock: [preset(2, 1, SMALL), preset(3, 1, MEDIUM), preset(3, 2, LARGE), preset(4, 2, WIDE)],
+  todo: [preset(2, 3, SMALL), preset(3, 4, MEDIUM), preset(4, 5, LARGE)],
+  search: [preset(4, 1, SMALL), preset(6, 1, MEDIUM), preset(12, 1, FULL)],
+  rss: [preset(3, 3, SMALL), preset(3, 4, MEDIUM), preset(4, 5, LARGE), preset(4, 3, WIDE)],
+  weather: [preset(2, 1, SMALL), preset(2, 2, MEDIUM), preset(3, 2, WIDE), preset(4, 2, LARGE)],
 }
 
 /** 各组件缩放时的最小格子数 */
@@ -185,6 +193,73 @@ export function pushDownOverlaps<T extends { layout: GridPosition }>(items: T[],
     }
     placed.push(layout)
     result[index] = layout === item.layout ? item : ({ ...item, layout } as T)
+  }
+  return result
+}
+
+/**
+ * 「整齐排列」的排布：按阅读顺序（先 y 后 x）依次放进第一个放得下的格子，每行靠左对齐、空位自动补上，
+ * 但**行不需要占满**：组件原来的 y 不同就表示不在同一行，上一行没排满也会另起一行。
+ *
+ * 规则：
+ * - 和前一个组件 y 相同：接在它后面；这一行放不下时折到下一行（跟手机桌面一样把后面的顶下去）
+ * - y 比前一个大：另起一行，起点是它原来所在的行，但不会高于上一行的下一行，也不会越过现有内容留出空行
+ * - 例外：上一行已经折行（溢出到了下一行），这一行就接着排。这样往排满的行里插入一个组件，
+ *   会像文字排版一样把后面的依次顶下去，而不是每一行都多出一个孤零零的组件
+ *
+ * 排好的结果再排一次不会变化，所以可以放心用在每次变更之后。
+ *
+ * @param boxes 排布前的位置（只用来决定顺序和行）；尺寸决定占用的格子
+ * @param cols 网格列数
+ * @returns 和 boxes 一一对应的新位置
+ */
+export function flowLayout(boxes: readonly GridPosition[], cols: number = GRID_COLS): GridPosition[] {
+  const order = boxes
+    .map((box, index) => ({ box, index }))
+    .sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x || a.index - b.index)
+  const taken: boolean[][] = []
+  const isFree = (x: number, y: number, w: number, h: number): boolean => {
+    for (let r = y; r < y + h; r++) {
+      const row = taken[r]
+      if (!row) continue
+      for (let c = x; c < x + w; c++) if (row[c]) return false
+    }
+    return true
+  }
+  const result = new Array<GridPosition>(boxes.length)
+  /** 当前这一行（原来 y 相同的一批组件）：orig 是原来的 y，start 是第一个组件实际放到的行，wrapped 表示是否折到了下一行 */
+  let line = { orig: -Infinity, start: -1, wrapped: false }
+  let prev: GridPosition | undefined
+  let bottom = 0
+  for (const { box, index } of order) {
+    const w = Math.min(Math.max(1, box.w), cols)
+    const h = Math.max(1, box.h)
+    let from = 0
+    if (prev) {
+      from = prev.y * cols + prev.x + prev.w
+      if (box.y > line.orig) {
+        if (!line.wrapped) from = Math.max(prev.y + 1, Math.min(box.y, bottom)) * cols
+        line = { orig: box.y, start: -1, wrapped: false }
+      }
+    } else {
+      line = { orig: box.y, start: -1, wrapped: false }
+    }
+    let x = 0
+    let y = 0
+    for (let i = from; ; i++) {
+      x = i % cols
+      y = Math.floor(i / cols)
+      if (x + w <= cols && isFree(x, y, w, h)) break
+    }
+    if (line.start < 0) line.start = y
+    else if (y > line.start) line.wrapped = true
+    for (let r = y; r < y + h; r++) {
+      const row = (taken[r] ??= [])
+      for (let c = x; c < x + w; c++) row[c] = true
+    }
+    bottom = Math.max(bottom, y + h)
+    prev = { x, y, w, h }
+    result[index] = prev
   }
   return result
 }

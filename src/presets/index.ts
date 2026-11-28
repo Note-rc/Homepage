@@ -1,5 +1,7 @@
+import { getLocale } from '@/i18n'
 import { hostOf } from '@/lib/url'
-import { PRESET_BY_ID, SITE_PRESETS, type SitePreset } from './sites'
+import { SITE_CATEGORIES_EN, SITE_TITLES_EN } from './localized'
+import { PRESET_BY_ID, SITE_PRESETS, type SiteCategory, type SitePreset } from './sites'
 import { PRESET_PNG_IDS, PRESET_SVG_ICONS } from './icons.generated'
 
 export { SITE_CATEGORIES, SITE_PRESETS, PRESET_BY_ID } from './sites'
@@ -34,13 +36,23 @@ export function matchPreset(url: string): SitePreset | undefined {
   return DOMAIN_INDEX.find(({ domain }) => host === domain || host.endsWith(`.${domain}`))?.preset
 }
 
-/** 在预设中搜索：标题、关键词、域名、id 都参与匹配，空字符串返回全部 */
+/** 网站预设在当前界面语言下的名称（英文界面且有英文名时用英文名） */
+export function presetTitle(preset: SitePreset): string {
+  return (getLocale() === 'en' && SITE_TITLES_EN[preset.id]) || preset.title
+}
+
+/** 网站分类在当前界面语言下的名称 */
+export function categoryLabel(category: SiteCategory): string {
+  return (getLocale() === 'en' && SITE_CATEGORIES_EN[category.id]) || category.label
+}
+
+/** 在预设中搜索：标题（中英文）、关键词、域名、id 都参与匹配，空字符串返回全部 */
 export function searchPresets(query: string, category?: string): SitePreset[] {
   const q = query.trim().toLowerCase()
   return SITE_PRESETS.filter((preset) => {
     if (category && preset.category !== category) return false
     if (!q) return true
-    return [preset.id, preset.title, ...preset.keywords, ...preset.domains].some((field) =>
+    return [preset.id, preset.title, SITE_TITLES_EN[preset.id] ?? '', ...preset.keywords, ...preset.domains].some((field) =>
       field.toLowerCase().includes(q),
     )
   })

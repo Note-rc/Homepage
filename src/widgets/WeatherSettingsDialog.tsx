@@ -3,6 +3,7 @@ import { Button } from '@/components/basic/Button'
 import { TextField } from '@/components/basic/Field'
 import { Modal } from '@/components/basic/Modal'
 import { readCachedPlace, type PlaceCache } from '@/hooks/useWeather'
+import { useT } from '@/i18n/react'
 import { searchCities, type CityResult } from '@/lib/weather'
 import type { WeatherLocation, WeatherWidget } from '@/types/data'
 
@@ -24,6 +25,7 @@ export interface WeatherSettingsDialogProps {
 type Mode = 'auto' | 'manual'
 
 export function WeatherSettingsDialog({ widget, onSave, onClose }: WeatherSettingsDialogProps) {
+  const t = useT()
   const [mode, setMode] = useState<Mode>(widget.props.location ? 'manual' : 'auto')
   const [selected, setSelected] = useState<WeatherLocation | undefined>(widget.props.location)
   const [query, setQuery] = useState('')
@@ -45,7 +47,7 @@ export function WeatherSettingsDialog({ widget, onSave, onClose }: WeatherSettin
       setResults(await searchCities(query))
     } catch {
       setResults(null)
-      setError('搜索城市失败，请检查网络后重试')
+      setError(t('搜索城市失败，请检查网络后重试'))
     } finally {
       setSearching(false)
     }
@@ -54,7 +56,7 @@ export function WeatherSettingsDialog({ widget, onSave, onClose }: WeatherSettin
   const save = () => {
     if (mode === 'manual') {
       if (!selected) {
-        setError('请先搜索并选择一个城市')
+        setError(t('请先搜索并选择一个城市'))
         return
       }
       onSave({ ...widget, props: { location: selected } })
@@ -65,15 +67,15 @@ export function WeatherSettingsDialog({ widget, onSave, onClose }: WeatherSettin
 
   return (
     <Modal
-      title="天气设置"
+      title={t('天气设置')}
       onClose={onClose}
       width={460}
       footer={
         <>
           {error && <span className="footer-error">{error}</span>}
-          <Button onClick={onClose}>取消</Button>
+          <Button onClick={onClose}>{t('取消')}</Button>
           <Button variant="primary" onClick={save}>
-            保存
+            {t('保存')}
           </Button>
         </>
       }
@@ -82,24 +84,26 @@ export function WeatherSettingsDialog({ widget, onSave, onClose }: WeatherSettin
         <div className="radio-row">
           <label className="radio">
             <input type="radio" name="weather-mode" checked={mode === 'auto'} onChange={() => setMode('auto')} />
-            <span>自动定位（当前设备位置）</span>
+            <span>{t('自动定位（当前设备位置）')}</span>
           </label>
           <label className="radio">
             <input type="radio" name="weather-mode" checked={mode === 'manual'} onChange={() => setMode('manual')} />
-            <span>指定城市</span>
+            <span>{t('指定城市')}</span>
           </label>
         </div>
 
         {mode === 'auto' ? (
           <>
             <div className="muted">
-              {'优先使用浏览器的设备定位（Wi-Fi / 系统定位，不受 VPN 影响）；被拒绝或失败时按网络 IP 大致定位，' +
-                '此时开着 VPN 可能定位到 VPN 出口所在地，不准的话请改用「指定城市」。' +
-                '每台设备各自定位，位置不会同步，也不会上传到你的同步目标。'}
+              {t(
+                '优先使用浏览器的设备定位（Wi-Fi / 系统定位，不受 VPN 影响）；被拒绝或失败时按网络 IP 大致定位，此时开着 VPN 可能定位到 VPN 出口所在地，不准的话请改用「指定城市」。每台设备各自定位，位置不会同步，也不会上传到你的同步目标。',
+              )}
             </div>
             {lastPlace && (
               <div className="city-current">
-                上次定位：<strong>{lastPlace.place.name || '当前位置'}</strong>（{lastPlace.place.source === 'device' ? '设备定位' : 'IP 定位'}）
+                {t('上次定位：')}
+                <strong>{lastPlace.place.name || t('当前位置')}</strong>
+                {t('（{source}）', { source: lastPlace.place.source === 'device' ? t('设备定位') : t('IP 定位') })}
                 {lastPlace.notice && <div className="muted">{lastPlace.notice}</div>}
               </div>
             )}
@@ -108,7 +112,8 @@ export function WeatherSettingsDialog({ widget, onSave, onClose }: WeatherSettin
           <>
             {selected && (
               <div className="city-current">
-                当前选择：<strong>{selected.name}</strong>
+                {t('当前选择：')}
+                <strong>{selected.name}</strong>
               </div>
             )}
             <form
@@ -118,12 +123,12 @@ export function WeatherSettingsDialog({ widget, onSave, onClose }: WeatherSettin
                 void search()
               }}
             >
-              <TextField value={query} onChange={(e) => (setQuery(e.target.value), setError(''))} placeholder="输入城市名，如 杭州、Tokyo" autoFocus />
+              <TextField value={query} onChange={(e) => (setQuery(e.target.value), setError(''))} placeholder={t('输入城市名，如 杭州、Tokyo')} autoFocus />
               <Button type="submit" disabled={searching || !query.trim()}>
-                {searching ? '搜索中…' : '搜索'}
+                {searching ? t('搜索中…') : t('搜索')}
               </Button>
             </form>
-            {results && results.length === 0 && <div className="muted">没有找到匹配的城市</div>}
+            {results && results.length === 0 && <div className="muted">{t('没有找到匹配的城市')}</div>}
             {results && results.length > 0 && (
               <div className="city-list">
                 {results.map((city) => {

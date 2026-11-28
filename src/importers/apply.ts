@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { createPage } from '@/lib/appData'
 import { newId } from '@/lib/id'
 import { urlKey } from '@/lib/url'
@@ -111,7 +112,7 @@ function toDraft(widget: ImportWidget): WidgetDraft {
     case 'clock':
       return { type: 'clock', props: {} }
     case 'todo':
-      return { type: 'todo', props: { title: '待办', items: [] } }
+      return { type: 'todo', props: { title: t('待办'), items: [] } }
     case 'search':
       return { type: 'search', props: { engine: 'google' } }
     case 'weather':
@@ -258,6 +259,6 @@ export function applyImportDocument(
     }
   }
 
-  if (!pages.some((p) => !p.deleted)) pages.push(createPage('首页', now))
+  if (!pages.some((p) => !p.deleted)) pages.push(createPage(t('首页'), now))
   return { data: { ...data, pages, updatedAt: now }, summary }
 }

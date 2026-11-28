@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Icon } from '@/components/basic/Icon'
+import { useT } from '@/i18n/react'
 import { SEARCH_ENGINES, getEngine } from '@/lib/engines'
 import { useAppStore } from '@/store/useAppStore'
 import type { SearchWidget as SearchWidgetData } from '@/types/data'
@@ -16,6 +17,7 @@ export interface SearchWidgetProps {
 }
 
 export function SearchWidget({ widget, pageId }: SearchWidgetProps) {
+  const t = useT()
   const updateWidget = useAppStore((s) => s.updateWidget)
   const [query, setQuery] = useState('')
   const engine = getEngine(widget.props.engine)
@@ -32,7 +34,7 @@ export function SearchWidget({ widget, pageId }: SearchWidgetProps) {
         <select
           className="search-engine"
           value={engine.id}
-          aria-label="搜索引擎"
+          aria-label={t('搜索引擎')}
           onChange={(e) =>
             updateWidget(pageId, widget.id, (w) => (w.type === 'search' ? { ...w, props: { engine: e.target.value } } : w))
           }
@@ -50,7 +52,7 @@ export function SearchWidget({ widget, pageId }: SearchWidgetProps) {
         <input
           className="search-input"
           value={query}
-          placeholder={`使用 ${engine.label} 搜索`}
+          placeholder={t('使用 {engine} 搜索', { engine: engine.label })}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && submit()}
         />

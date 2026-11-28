@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { msg } from '@/i18n'
+import { useT } from '@/i18n/react'
 import type { LinkSize } from '@/lib/layout'
 import { normalizeUrl } from '@/lib/url'
 import type { LinkProps } from '@/types/data'
@@ -49,17 +51,18 @@ export interface LinkFormProps {
 }
 
 const COLOR_OPTIONS = [
-  { value: '', label: '无' },
-  { value: 'primary', label: '蓝' },
-  { value: 'success', label: '绿' },
-  { value: 'warning', label: '黄' },
-  { value: 'danger', label: '红' },
-  { value: 'info', label: '青' },
-  { value: 'dark', label: '深灰' },
-  { value: 'light', label: '浅灰' },
+  { value: '', label: msg('无') },
+  { value: 'primary', label: msg('蓝') },
+  { value: 'success', label: msg('绿') },
+  { value: 'warning', label: msg('黄') },
+  { value: 'danger', label: msg('红') },
+  { value: 'info', label: msg('青') },
+  { value: 'dark', label: msg('深灰') },
+  { value: 'light', label: msg('浅灰') },
 ]
 
-export function LinkForm({ initial, allowSize, initialSize = 'S', submitLabel = '保存', onSubmit, onCancel }: LinkFormProps) {
+export function LinkForm({ initial, allowSize, initialSize = 'S', submitLabel, onSubmit, onCancel }: LinkFormProps) {
+  const t = useT()
   const initialIcon = parseIcon(initial?.icon)
   const [title, setTitle] = useState(initial?.title ?? '')
   const [url, setUrl] = useState(initial?.url ?? '')
@@ -74,7 +77,7 @@ export function LinkForm({ initial, allowSize, initialSize = 'S', submitLabel = 
   const submit = () => {
     const normalized = normalizeUrl(url)
     if (!normalized) {
-      setError('请输入合法网址，例如 https://example.com')
+      setError(t('请输入合法网址，例如 https://example.com'))
       return
     }
     const props: LinkProps = { title: title.trim() || new URL(normalized).hostname, url: normalized }
@@ -82,7 +85,7 @@ export function LinkForm({ initial, allowSize, initialSize = 'S', submitLabel = 
     if (icon) props.icon = icon
     if (color) props.color = color
     if (openInNewTab) props.openInNewTab = true
-    const tagList = [...new Set(tags.split(/[,，]/).map((t) => t.trim()).filter(Boolean))]
+    const tagList = [...new Set(tags.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean))]
     if (tagList.length) props.tags = tagList
     onSubmit(props, size)
   }
@@ -97,22 +100,22 @@ export function LinkForm({ initial, allowSize, initialSize = 'S', submitLabel = 
         submit()
       }}
     >
-      <TextField label="网址" value={url} onChange={(e) => (setUrl(e.target.value), setError(''))} placeholder="https://example.com" error={error} autoFocus />
-      <TextField label="名称" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="不填则使用域名" />
+      <TextField label={t('网址')} value={url} onChange={(e) => (setUrl(e.target.value), setError(''))} placeholder="https://example.com" error={error} autoFocus />
+      <TextField label={t('名称')} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('不填则使用域名')} />
       <div className="form-row">
         <div className="form-icon-preview">
           <LinkIcon icon={buildIcon(iconKind, iconValue)} url={previewUrl} title={title} size={44} />
         </div>
-        <SelectField label="图标" value={iconKind} onChange={(e) => setIconKind(e.target.value as IconKind)}>
-          <option value="auto">自动（推荐）</option>
+        <SelectField label={t('图标')} value={iconKind} onChange={(e) => setIconKind(e.target.value as IconKind)}>
+          <option value="auto">{t('自动（推荐）')}</option>
           <option value="emoji">Emoji</option>
-          <option value="text">文字</option>
-          <option value="url">图片地址</option>
-          {initialIcon.kind === 'preset' && <option value="preset">常用网站 logo</option>}
+          <option value="text">{t('文字')}</option>
+          <option value="url">{t('图片地址')}</option>
+          {initialIcon.kind === 'preset' && <option value="preset">{t('常用网站 logo')}</option>}
         </SelectField>
         {iconKind !== 'auto' && (
           <TextField
-            label={iconKind === 'url' ? '图片地址' : iconKind === 'emoji' ? '字符' : iconKind === 'text' ? '1 到 2 个字符' : '预设 id'}
+            label={iconKind === 'url' ? t('图片地址') : iconKind === 'emoji' ? t('字符') : iconKind === 'text' ? t('1 到 2 个字符') : t('预设 id')}
             value={iconValue}
             onChange={(e) => setIconValue(e.target.value)}
             placeholder={iconKind === 'url' ? 'https://.../logo.png' : iconKind === 'emoji' ? '📦' : ''}
@@ -120,27 +123,27 @@ export function LinkForm({ initial, allowSize, initialSize = 'S', submitLabel = 
         )}
       </div>
       <div className="form-row">
-        <SelectField label="强调色" value={color} onChange={(e) => setColor(e.target.value)}>
+        <SelectField label={t('强调色')} value={color} onChange={(e) => setColor(e.target.value)}>
           {COLOR_OPTIONS.map((c) => (
             <option key={c.value} value={c.value}>
-              {c.label}
+              {t(c.label)}
             </option>
           ))}
         </SelectField>
         {allowSize && (
-          <SelectField label="尺寸" value={size} onChange={(e) => setSize(e.target.value as LinkSize)}>
-            <option value="S">小（1×1）</option>
-            <option value="M">中（2×1，图标在左）</option>
-            <option value="L">大（2×2，大图标）</option>
+          <SelectField label={t('尺寸')} value={size} onChange={(e) => setSize(e.target.value as LinkSize)}>
+            <option value="S">{t('小（1×1）')}</option>
+            <option value="M">{t('中（2×1，图标在左）')}</option>
+            <option value="L">{t('大（2×2，大图标）')}</option>
           </SelectField>
         )}
       </div>
-      <TextField label="标签" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="用逗号分隔，仅用于搜索" />
-      <CheckboxField label="在新标签页打开" checked={openInNewTab} onChange={(e) => setOpenInNewTab(e.target.checked)} />
+      <TextField label={t('标签')} value={tags} onChange={(e) => setTags(e.target.value)} placeholder={t('用逗号分隔，仅用于搜索')} />
+      <CheckboxField label={t('在新标签页打开')} checked={openInNewTab} onChange={(e) => setOpenInNewTab(e.target.checked)} />
       <div className="form-actions">
-        {onCancel && <Button onClick={onCancel}>取消</Button>}
+        {onCancel && <Button onClick={onCancel}>{t('取消')}</Button>}
         <Button variant="primary" type="submit">
-          {submitLabel}
+          {submitLabel ?? t('保存')}
         </Button>
       </div>
     </form>

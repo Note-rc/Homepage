@@ -3,6 +3,7 @@ import { showContextMenu } from '@/components/basic/ContextMenu'
 import { Icon } from '@/components/basic/Icon'
 import { toast } from '@/components/basic/Toast'
 import { LinkIcon } from '@/components/LinkIcon'
+import { useT } from '@/i18n/react'
 import { resolveColor } from '@/lib/colors'
 import { copyText, openUrl } from '@/lib/navigate'
 import { toastUndoable } from '@/lib/undoToast'
@@ -33,18 +34,19 @@ interface LinkRowProps {
 }
 
 function LinkRow({ link, editMode, onEditGroup, onMoveOut, onDelete }: LinkRowProps) {
+  const t = useT()
   const accent = resolveColor(link.color)
   return (
     <a
       onContextMenu={(e) =>
         showContextMenu(e, [
-          { label: '打开', onSelect: () => openUrl(link.url, !!link.openInNewTab) },
-          { label: '在新标签页打开', onSelect: () => openUrl(link.url, true) },
-          { label: '复制链接', onSelect: async () => toast((await copyText(link.url)) ? '已复制链接' : '复制失败', 'info') },
+          { label: t('打开'), onSelect: () => openUrl(link.url, !!link.openInNewTab) },
+          { label: t('在新标签页打开'), onSelect: () => openUrl(link.url, true) },
+          { label: t('复制链接'), onSelect: async () => toast((await copyText(link.url)) ? t('已复制链接') : t('复制失败'), 'info') },
           { type: 'divider' },
-          { label: '编辑所属链接组…', onSelect: onEditGroup },
-          { label: '移出为单链接', onSelect: onMoveOut },
-          { label: '删除此链接', danger: true, onSelect: onDelete },
+          { label: t('编辑所属链接组…'), onSelect: onEditGroup },
+          { label: t('移出为单链接'), onSelect: onMoveOut },
+          { label: t('删除此链接'), danger: true, onSelect: onDelete },
         ])
       }
       className="group-link"

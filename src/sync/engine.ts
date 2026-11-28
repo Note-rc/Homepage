@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { createEmptyAppData, isAppData, sanitizeAppData } from '@/lib/appData'
 import type { AppData } from '@/types/data'
 import { decryptText, encryptText, isEncrypted } from './crypto'
@@ -57,7 +58,7 @@ async function parseRemote(snapshot: RemoteSnapshot, config: SyncConfig): Promis
   if (isEncrypted(text)) {
     const passphrase = config.encryption?.passphrase
     if (!config.encryption?.enabled || !passphrase) {
-      throw new Error('云端数据已加密：请先在本设备「设置 → 数据同步」开启加密并输入相同的口令')
+      throw new Error(t('云端数据已加密：请先在本设备「设置 → 数据同步」开启加密并输入相同的口令'))
     }
     text = await decryptText(text, passphrase)
   }
@@ -65,9 +66,9 @@ async function parseRemote(snapshot: RemoteSnapshot, config: SyncConfig): Promis
   try {
     value = JSON.parse(text)
   } catch {
-    throw new Error('云端文件不是合法的 JSON')
+    throw new Error(t('云端文件不是合法的 JSON'))
   }
-  if (!isAppData(value)) throw new Error('云端文件不是本插件的数据格式')
+  if (!isAppData(value)) throw new Error(t('云端文件不是本插件的数据格式'))
   return sanitizeAppData(value)
 }
 

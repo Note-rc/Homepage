@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { SyncConflictError, type GistConfig, type RemoteSnapshot, type SyncProvider } from '../types'
 
 const API = 'https://api.github.com'
@@ -33,21 +34,21 @@ export class GistProvider implements SyncProvider {
 
   private async request(path: string, init: RequestInit = {}): Promise<Response> {
     const res = await fetch(`${API}${path}`, { ...init, headers: { ...this.headers(), ...(init.headers ?? {}) } })
-    if (res.status === 401) throw new Error('GitHub Token 无效或已过期')
+    if (res.status === 401) throw new Error(t('GitHub Token 无效或已过期'))
     if (res.status === 403) {
       const remaining = res.headers.get('x-ratelimit-remaining')
-      throw new Error(remaining === '0' ? 'GitHub 请求次数已达上限，请稍后再试' : 'GitHub Token 没有 gist 权限')
+      throw new Error(remaining === '0' ? t('GitHub 请求次数已达上限，请稍后再试') : t('GitHub Token 没有 gist 权限'))
     }
     return res
   }
 
   async test(): Promise<void> {
     const res = await this.request('/user')
-    if (!res.ok) throw new Error(`连接 GitHub 失败（${res.status}）`)
+    if (!res.ok) throw new Error(t('连接 GitHub 失败（{status}）', { status: res.status }))
     const scopes = res.headers.get('x-oauth-scopes')
     // 经典 token 会带 scopes；细粒度 token 没有这个头，跳过检查
     if (scopes !== null && !scopes.split(',').map((s) => s.trim()).includes('gist')) {
-      throw new Error('这个 Token 没有勾选 gist 权限')
+      throw new Error(t('这个 Token 没有勾选 gist 权限'))
     }
   }
 
@@ -56,7 +57,7 @@ export class GistProvider implements SyncProvider {
     if (this.config.gistId) return this.config.gistId
     for (let page = 1; page <= 3; page++) {
       const res = await this.request(`/gists?per_page=100&page=${page}`)
-      if (!res.ok) throw new Error(`读取 Gist 列表失败（${res.status}）`)
+      if (!res.ok) throw new Error(t('读取 Gist 列表失败（{status}）', { status: res.status }))
       const list = (await res.json()) as GistResponse[]
       const found = list.find((g) => GIST_FILE in g.files)
       if (found) {
@@ -76,7 +77,7 @@ export class GistProvider implements SyncProvider {
   private async fetchGist(id: string): Promise<GistResponse | null> {
     const res = await this.request(`/gists/${id}`)
     if (res.status === 404) return null
-    if (!res.ok) throw new Error(`读取 Gist 失败（${res.status}）`)
+    if (!res.ok) throw new Error(t('读取 Gist 失败（{status}）', { status: res.status }))
     return (await res.json()) as GistResponse
   }
 
@@ -101,9 +102,9 @@ export class GistProvider implements SyncProvider {
     if (!id) {
       const res = await this.request('/gists', {
         method: 'POST',
-        body: JSON.stringify({ description: 'Homepage 新标签页数据（请勿手动修改）', public: false, files }),
+        body: JSON.stringify({ description: t('Homepage 新标签页数据（请勿手动修改）'), public: false, files }),
       })
-      if (!res.ok) throw new Error(`创建 Gist 失败（${res.status}）`)
+      if (!res.ok) throw new Error(t('创建 Gist 失败（{status}）', { status: res.status }))
       const gist = (await res.json()) as GistResponse
       this.config.gistId = gist.id
       this.onBind(gist.id)
@@ -116,7 +117,7 @@ export class GistProvider implements SyncProvider {
       if (current && this.revisionOf(current) !== baseRevision) throw new SyncConflictError()
     }
     const res = await this.request(`/gists/${id}`, { method: 'PATCH', body: JSON.stringify({ files }) })
-    if (!res.ok) throw new Error(`更新 Gist 失败（${res.status}）`)
+    if (!res.ok) throw new Error(t('更新 Gist 失败（{status}）', { status: res.status }))
     return { revision: this.revisionOf((await res.json()) as GistResponse) }
   }
 }

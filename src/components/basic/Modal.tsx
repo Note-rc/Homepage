@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useT } from '@/i18n/react'
 import { Icon } from './Icon'
 
 export interface ModalProps {
@@ -34,6 +35,7 @@ export interface ModalProps {
 }
 
 export function Modal({ title, onClose, width = 560, footer, children, position = 'center', hideHeader }: ModalProps) {
+  const t = useT()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -61,7 +63,7 @@ export function Modal({ title, onClose, width = 560, footer, children, position 
         {!hideHeader && (
           <div className="modal-header">
             <h2>{title}</h2>
-            <button className="modal-close" onClick={onClose} aria-label="关闭">
+            <button className="modal-close" onClick={onClose} aria-label={t('关闭')}>
               <Icon name="close" size={16} />
             </button>
           </div>

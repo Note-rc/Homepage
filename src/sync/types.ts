@@ -1,3 +1,5 @@
+import { t } from '@/i18n'
+
 /**
  * 同步相关类型。同步配置、凭据、状态只保存在本机（getLocal / setLocal），不进快照、不进导出。
  */
@@ -35,7 +37,7 @@ export interface SyncProvider {
 /** 远端在我们 pull 之后又被别的设备修改了 */
 export class SyncConflictError extends Error {
   constructor() {
-    super('远端数据已被其他设备更新')
+    super(t('远端数据已被其他设备更新'))
     this.name = 'SyncConflictError'
   }
 }
