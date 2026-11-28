@@ -1,0 +1,23 @@
+[
+  {
+    "title": "搜索",
+    "buttons": [
+      { "title": "Google", "url": "https://www.google.com", "external": true, "style": "light" },
+      {
+        "title": "Google 家族",
+        "style": "dark",
+        "menu": [
+          { "title": "Maps", "url": "https://maps.google.com" },
+          "工具",
+          { "title": "Translate", "url": "https://translate.google.com", "external": true }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "开发",
+    "buttons": [
+      { "title": "GitHub", "url": "https://github.com", "style": "dark" }
+    ]
+  }
+]

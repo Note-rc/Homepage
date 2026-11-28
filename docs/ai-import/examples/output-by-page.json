@@ -1,0 +1,20 @@
+{
+  "format": "homepage-import/v1",
+  "meta": { "source": "homely", "note": "每个分组一页，页内展开为单链接" },
+  "pages": [
+    {
+      "title": "搜索",
+      "widgets": [
+        { "type": "link", "title": "Google", "url": "https://www.google.com", "openInNewTab": true },
+        { "type": "link", "title": "Maps", "url": "https://maps.google.com" },
+        { "type": "link", "title": "Translate", "url": "https://translate.google.com", "openInNewTab": true }
+      ]
+    },
+    {
+      "title": "开发",
+      "widgets": [
+        { "type": "link", "title": "GitHub", "url": "https://github.com" }
+      ]
+    }
+  ]
+}

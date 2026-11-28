@@ -1,0 +1,275 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "homepage-import/v1",
+      "description": "固定值 \"homepage-import/v1\""
+    },
+    "meta": {
+      "description": "来源说明，不影响导入结果",
+      "type": "object",
+      "properties": {
+        "source": {
+          "description": "来源名称，如 homely",
+          "type": "string"
+        },
+        "note": {
+          "description": "备注，如 \"按分组分页\"",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/ImportPage"
+      },
+      "description": "页面列表，按数组顺序排列"
+    }
+  },
+  "required": [
+    "format",
+    "pages"
+  ],
+  "additionalProperties": false,
+  "description": "Homepage 导入文档 v1",
+  "definitions": {
+    "ImportPage": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "页面名称，必填"
+        },
+        "widgets": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/ImportLink"
+              },
+              {
+                "$ref": "#/definitions/ImportLinkGroup"
+              },
+              {
+                "$ref": "#/definitions/ImportRss"
+              },
+              {
+                "$ref": "#/definitions/ImportBuiltinWidget"
+              }
+            ]
+          },
+          "description": "页面内的组件，按数组顺序自动排布，不需要坐标"
+        }
+      },
+      "required": [
+        "title",
+        "widgets"
+      ],
+      "additionalProperties": false,
+      "description": "一个页面"
+    },
+    "ImportLink": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "link",
+          "description": "固定为 \"link\"，表示单个网站"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "显示名称，必填"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "description": "网址，必填；缺少协议时自动补 https://"
+        },
+        "icon": {
+          "description": "图标：auto（默认，按域名匹配常用网站 logo，否则用 favicon）| preset:<id> | emoji:<字符> | text:<1到2个字符> | url:<图片地址>",
+          "type": "string"
+        },
+        "color": {
+          "description": "强调色，十六进制（如 #4f46e5）或 primary/success/danger/warning/info/light/dark",
+          "type": "string"
+        },
+        "openInNewTab": {
+          "description": "是否新标签页打开，默认 false",
+          "type": "boolean"
+        },
+        "tags": {
+          "description": "标签，仅用于搜索，可用来保留原分组信息",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "size": {
+          "description": "仅对页面上独立的 link 生效：S 为 1×1 小磁贴，M 为 2×1 横条，L 为 2×2 大磁贴，默认 S",
+          "type": "string",
+          "enum": [
+            "S",
+            "M",
+            "L"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "url"
+      ],
+      "additionalProperties": false,
+      "description": "单个网站"
+    },
+    "ImportLinkGroup": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "linkGroup",
+          "description": "固定为 \"linkGroup\"，表示带标题的链接列表"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "分组标题，必填"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/ImportLink"
+              },
+              {
+                "$ref": "#/definitions/ImportFolder"
+              },
+              {
+                "$ref": "#/definitions/ImportHeading"
+              }
+            ]
+          },
+          "description": "分组内节点，按顺序显示"
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "items"
+      ],
+      "additionalProperties": false,
+      "description": "带标题的链接列表"
+    },
+    "ImportFolder": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "folder",
+          "description": "固定为 \"folder\"，表示下拉文件夹"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "文件夹名称，必填"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/ImportLink"
+              },
+              {
+                "$ref": "#/definitions/ImportHeading"
+              }
+            ]
+          },
+          "description": "文件夹内的 link 或 heading，不允许再嵌套 folder"
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "下拉文件夹"
+    },
+    "ImportHeading": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "heading",
+          "description": "固定为 \"heading\"，仅作为分隔标题"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "标题文字，必填"
+        }
+      },
+      "required": [
+        "type",
+        "title"
+      ],
+      "additionalProperties": false,
+      "description": "分隔标题，没有链接"
+    },
+    "ImportRss": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "rss",
+          "description": "固定为 \"rss\"，表示一个 RSS / Atom 订阅"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "description": "组件标题，必填"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "description": "订阅地址（RSS / Atom 的 feed 地址），必填；缺少协议时自动补 https://"
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "url"
+      ],
+      "additionalProperties": false,
+      "description": "RSS 订阅，显示订阅源的最新文章"
+    },
+    "ImportBuiltinWidget": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "clock",
+            "todo",
+            "search",
+            "weather"
+          ],
+          "description": "内置组件类型；weather 为天气，自动定位当前位置"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "description": "内置组件，无需其他字段"
+    }
+  }
+}
