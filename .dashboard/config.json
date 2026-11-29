@@ -1,0 +1,40 @@
+{
+  "dashboardUrl": "https://dashboard.morningcodelabs.com",
+  "projectId": "homepage-newtab",
+  "projectName": "Homepage 新标签页",
+  "owners": [
+    "ruicai"
+  ],
+  "snapshotFile": ".dashboard/snapshot.json",
+  "analysis": {
+    "include": [
+      "README*",
+      "docs/**",
+      "src/**",
+      "scripts/**",
+      "tests/**",
+      "package.json",
+      "wxt.config.ts",
+      "tsconfig.json",
+      "vitest.config.ts"
+    ],
+    "exclude": [
+      ".git/**",
+      ".env*",
+      "**/*.key",
+      "**/*.pem",
+      "**/*credential*",
+      "**/*secret*",
+      "node_modules/**",
+      "vendor/**",
+      "dist/**",
+      "build/**",
+      ".output/**",
+      ".wxt/**",
+      "coverage/**"
+    ],
+    "recentCommits": 20,
+    "maxFiles": 200,
+    "maxFileBytes": 200000
+  }
+}
