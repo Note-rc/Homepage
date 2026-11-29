@@ -131,6 +131,19 @@ src/
 tests/              vitest 单元测试
 ```
 
+## 发布到 Chrome Web Store
+
+上架文案、权限理由、审核说明与隐私政策见 [`docs/chrome-web-store/`](docs/chrome-web-store/)：
+
+- 清单：[`CHECKLIST.md`](docs/chrome-web-store/CHECKLIST.md)
+- 粘贴用文案：[`LISTING.md`](docs/chrome-web-store/LISTING.md)
+- 隐私政策页：[`privacy-policy.html`](docs/chrome-web-store/privacy-policy.html)（需挂到公网 URL 后再填进商店 Privacy 页）
+
+```bash
+pnpm zip          # 生成可上传的 zip（需先能成功 pnpm build）
+pnpm store:shots  # 重拍商店截图到 docs/chrome-web-store/screenshots/（需先 build）
+```
+
 ## 已知限制
 
 - 数据结构版本升到 2（格子布局），旧版本的数据在读取、同步拉取、恢复备份时会自动按一半缩放迁移；已经升级过的设备再拉取旧版本设备的数据也会自动迁移，但旧版本扩展读不了新数据，多设备请一起升级

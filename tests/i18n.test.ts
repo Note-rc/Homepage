@@ -380,6 +380,28 @@ describe('docs/ai-import 的英文版', () => {
   })
 })
 
+describe('Chrome Web Store 本地化字段长度', () => {
+  // 商店上传时按 locale 校验：name ≤ 45，description ≤ 132（浏览器本地加载不强制）
+  const localesDir = resolve(__dirname, '../src/public/_locales')
+
+  it('每个 locale 的 extName / extDescription 都在上限内，且键齐全', () => {
+    const locales = readdirSync(localesDir).filter((name) => statSync(join(localesDir, name)).isDirectory())
+    expect(locales).toContain('en')
+    for (const locale of locales) {
+      const messages = JSON.parse(readFileSync(join(localesDir, locale, 'messages.json'), 'utf8')) as Record<
+        string,
+        { message?: string }
+      >
+      const name = messages.extName?.message ?? ''
+      const description = messages.extDescription?.message ?? ''
+      expect(name.length, `${locale} extName`).toBeGreaterThan(0)
+      expect(name.length, `${locale} extName`).toBeLessThanOrEqual(45)
+      expect(description.length, `${locale} extDescription`).toBeGreaterThan(0)
+      expect(description.length, `${locale} extDescription`).toBeLessThanOrEqual(132)
+    }
+  })
+})
+
 // 防止 MsgKey 被意外放宽成 string：这里的赋值如果能通过编译，说明类型约束失效了
 const _typed: MsgKey = '保存'
 void _typed

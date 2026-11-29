@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy · Homepage New Tab</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1a1f2e;
+      --muted: #5b6478;
+      --line: #e6e9f0;
+      --bg: #f7f8fb;
+      --card: #ffffff;
+      --accent: #2f5bff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+      line-height: 1.65;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #dfe8ff 0%, transparent 55%),
+        radial-gradient(900px 400px at 100% 0%, #e8f4ff 0%, transparent 50%),
+        var(--bg);
+    }
+    main {
+      width: min(760px, calc(100% - 2rem));
+      margin: 2.5rem auto 4rem;
+      padding: 2rem 2rem 2.5rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 18px 50px rgba(26, 31, 46, 0.06);
+    }
+    h1 { margin: 0 0 0.35rem; font-size: 1.85rem; letter-spacing: -0.02em; }
+    h2 { margin: 2rem 0 0.65rem; font-size: 1.15rem; }
+    p, li { color: var(--ink); }
+    .meta, .muted { color: var(--muted); font-size: 0.95rem; }
+    .lang { display: flex; gap: 0.75rem; margin: 0 0 1.25rem; }
+    .lang a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .lang a:hover { text-decoration: underline; }
+    ul { padding-left: 1.2rem; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      background: #f0f3fa;
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+    #zh { display: none; }
+    html[data-lang="zh"] #zh { display: block; }
+    html[data-lang="zh"] #en { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="lang">
+      <a href="#en" id="link-en">English</a>
+      <a href="#zh" id="link-zh">中文</a>
+    </div>
+
+    <section id="en">
+      <h1>Privacy Policy</h1>
+      <p class="meta">Homepage New Tab (“the Extension”)<br />Last updated: 2026-11-29</p>
+
+      <p>
+        Homepage New Tab is a local-first browser extension that replaces the new tab page with your own link boards and widgets.
+        This policy explains what data is handled, where it stays, and which third-party services may be contacted when you turn on optional features.
+      </p>
+
+      <h2>1. Summary</h2>
+      <ul>
+        <li>By default, your data stays on your device.</li>
+        <li>We do not operate a backend that collects, sells, or monetizes your browsing or board data.</li>
+        <li>The Extension does not include advertising SDKs or analytics trackers.</li>
+        <li>Optional features (weather, RSS, sync, bookmark import) only contact external services when you use them.</li>
+      </ul>
+
+      <h2>2. Data stored on your device</h2>
+      <p>The Extension stores the following locally (for example via <code>chrome.storage</code> and IndexedDB):</p>
+      <ul>
+        <li>Pages, widgets, links, todos, layout, appearance, and language preference</li>
+        <li>Optional background images</li>
+        <li>Cached RSS article lists and weather results</li>
+        <li>Sync credentials you enter yourself (GitHub token, WebDAV username/password), kept only on this device</li>
+      </ul>
+      <p>Credentials and background images are not included in sync snapshots or export files.</p>
+
+      <h2>3. Optional sync</h2>
+      <p>
+        If you enable sync, a snapshot of pages and widgets is written to a destination <strong>you choose</strong>:
+        a private GitHub Gist, a WebDAV folder, or a local file (for example in iCloud / Dropbox / Nutstore).
+        Tokens and passwords stay on the device. Optional end-to-end encryption (AES-GCM) can encrypt the snapshot before upload.
+      </p>
+      <p>When sync is enabled, the chosen provider’s own privacy policy also applies to data stored there.</p>
+
+      <h2>4. Weather and approximate location</h2>
+      <p>Only when a weather widget is used:</p>
+      <ul>
+        <li>Device location may be requested through the browser (<code>geolocation</code>) to resolve your city.</li>
+        <li>If device location fails, an approximate location may be inferred from your public IP.</li>
+        <li>You can instead set a city manually; then device/IP location is not required for forecasts.</li>
+      </ul>
+      <p>Weather-related network requests may go to:</p>
+      <ul>
+        <li>Open-Meteo (forecast and geocoding)</li>
+        <li>BigDataCloud (reverse geocoding / IP location)</li>
+        <li>ipip.net (China IP region lookup, when relevant)</li>
+        <li>ipwho.is (IP location fallback)</li>
+      </ul>
+      <p>Location and weather caches remain on your device and are not written into sync snapshots.</p>
+
+      <h2>5. RSS and WebDAV host access</h2>
+      <p>
+        Reading an RSS feed or connecting to WebDAV requires permission for the specific origin you choose.
+        The Extension requests those host permissions at runtime and does not pre-grant access to the entire web.
+      </p>
+
+      <h2>6. Bookmark import</h2>
+      <p>
+        Importing bookmarks directly from Chrome asks for the optional <code>bookmarks</code> permission only when you start that action.
+        You can also import a bookmarks HTML file without granting that permission.
+      </p>
+
+      <h2>7. AI import helper</h2>
+      <p>
+        The AI import helper builds a prompt for you to copy into an AI tool of your choice.
+        The Extension does not automatically upload your data to any AI provider.
+      </p>
+
+      <h2>8. Permissions overview</h2>
+      <ul>
+        <li><code>storage</code> / <code>unlimitedStorage</code> — save your boards and settings locally</li>
+        <li><code>favicon</code> — show link icons from the browser’s local favicon cache</li>
+        <li><code>alarms</code> — periodic background sync</li>
+        <li><code>geolocation</code> — weather widget device location (Chrome does not allow this permission to be optional)</li>
+        <li><code>bookmarks</code> (optional) — direct bookmark import</li>
+        <li>Optional host permissions — user-selected RSS / WebDAV origins</li>
+      </ul>
+
+      <h2>9. Children’s privacy</h2>
+      <p>The Extension is not directed at children under 13, and we do not knowingly collect personal information from children.</p>
+
+      <h2>10. Changes</h2>
+      <p>We may update this policy as the Extension evolves. The “Last updated” date at the top will change when we do.</p>
+
+      <h2>11. Contact</h2>
+      <p class="muted">
+        Questions about this policy:
+        <a href="https://github.com/Note-rc/Homepage/issues">github.com/Note-rc/Homepage/issues</a>
+      </p>
+    </section>
+
+    <section id="zh">
+      <h1>隐私政策</h1>
+      <p class="meta">Homepage 新标签页（「本扩展」）<br />最近更新：2026-11-29</p>
+
+      <p>
+        Homepage 新标签页是一款本地优先的浏览器扩展，用你自己的链接看板和组件替换新标签页。
+        本政策说明会处理哪些数据、默认存在哪里，以及在你开启可选功能时可能访问哪些第三方服务。
+      </p>
+
+      <h2>1. 摘要</h2>
+      <ul>
+        <li>默认情况下，数据只保存在你的设备上。</li>
+        <li>我们不运营用于收集、出售或变现你的浏览 / 看板数据的后端。</li>
+        <li>本扩展不含广告 SDK 或分析埋点。</li>
+        <li>天气、RSS、同步、书签导入等可选功能，仅在你使用时才会访问外部服务。</li>
+      </ul>
+
+      <h2>2. 保存在本机的数据</h2>
+      <p>本扩展会在本地保存（例如通过 <code>chrome.storage</code> 与 IndexedDB）：</p>
+      <ul>
+        <li>页面、组件、链接、待办、布局、外观与语言偏好</li>
+        <li>可选的背景图片</li>
+        <li>RSS 文章列表与天气结果的缓存</li>
+        <li>你自行填写的同步凭据（GitHub Token、WebDAV 用户名/密码），只留在本机</li>
+      </ul>
+      <p>凭据和背景图片不会进入同步快照，也不会进入导出文件。</p>
+
+      <h2>3. 可选同步</h2>
+      <p>
+        若你开启同步，页面与组件的快照会写入<strong>你自己选择</strong>的位置：
+        私有 GitHub Gist、WebDAV 目录，或本地文件（例如放在 iCloud / Dropbox / 坚果云同步文件夹）。
+        Token 与密码只保存在本机。可选用端到端加密（AES-GCM）在上传前加密快照。
+      </p>
+      <p>开启同步后，目标服务自身的隐私政策也适用于存放在那里的数据。</p>
+
+      <h2>4. 天气与大致位置</h2>
+      <p>仅在使用天气组件时：</p>
+      <ul>
+        <li>可能通过浏览器申请设备定位（<code>geolocation</code>）以确定城市。</li>
+        <li>若设备定位失败，可能根据公网 IP 做大致定位。</li>
+        <li>你也可以手动指定城市；指定后获取预报不再依赖设备 / IP 定位。</li>
+      </ul>
+      <p>与天气相关的网络请求可能发往：</p>
+      <ul>
+        <li>Open-Meteo（预报与地理编码）</li>
+        <li>BigDataCloud（逆地理编码 / IP 定位）</li>
+        <li>ipip.net（在相关场景下查询国内 IP 归属地）</li>
+        <li>ipwho.is（IP 定位备用）</li>
+      </ul>
+      <p>位置与天气缓存只留在本机，不会写入同步快照。</p>
+
+      <h2>5. RSS 与 WebDAV 的网站访问权限</h2>
+      <p>
+        读取 RSS 或连接 WebDAV 需要你所选域名的访问权限。
+        本扩展在运行时按域名申请，不会预先授权访问整个互联网。
+      </p>
+
+      <h2>6. 书签导入</h2>
+      <p>
+        直接从 Chrome 读取书签时，只会在你发起该操作时申请可选的 <code>bookmarks</code> 权限。
+        你也可以导入浏览器导出的书签 HTML，而无需授予该权限。
+      </p>
+
+      <h2>7. AI 导入助手</h2>
+      <p>
+        AI 导入助手只会生成提示词供你复制到自选的 AI 工具。
+        本扩展不会自动把你的数据上传到任何 AI 服务。
+      </p>
+
+      <h2>8. 权限说明</h2>
+      <ul>
+        <li><code>storage</code> / <code>unlimitedStorage</code> — 在本地保存看板与设置</li>
+        <li><code>favicon</code> — 使用浏览器本地 favicon 缓存显示链接图标</li>
+        <li><code>alarms</code> — 后台定时同步</li>
+        <li><code>geolocation</code> — 天气组件读取设备位置（Chrome 不允许将其设为可选权限）</li>
+        <li><code>bookmarks</code>（可选）— 直接导入浏览器书签</li>
+        <li>可选的主机权限 — 用户选择的 RSS / WebDAV 域名</li>
+      </ul>
+
+      <h2>9. 儿童隐私</h2>
+      <p>本扩展并非面向 13 岁以下儿童，我们也不会有意收集儿童的个人信息。</p>
+
+      <h2>10. 变更</h2>
+      <p>随着扩展更新，本政策可能调整；届时会更新文首的「最近更新」日期。</p>
+
+      <h2>11. 联系</h2>
+      <p class="muted">
+        如有疑问，请通过
+        <a href="https://github.com/Note-rc/Homepage/issues">github.com/Note-rc/Homepage/issues</a>
+        联系。
+      </p>
+    </section>
+
+    <hr />
+    <p class="muted">Homepage New Tab · Chrome / Edge Manifest V3 extension</p>
+  </main>
+  <script>
+    function applyLang() {
+      const zh = location.hash === '#zh' || (!location.hash && /^zh\b/i.test(navigator.language))
+      document.documentElement.dataset.lang = zh ? 'zh' : 'en'
+    }
+    document.getElementById('link-en').addEventListener('click', () => {
+      document.documentElement.dataset.lang = 'en'
+    })
+    document.getElementById('link-zh').addEventListener('click', () => {
+      document.documentElement.dataset.lang = 'zh'
+    })
+    window.addEventListener('hashchange', applyLang)
+    applyLang()
+  </script>
+</body>
+</html>

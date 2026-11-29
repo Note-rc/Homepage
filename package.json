@@ -13,6 +13,7 @@
     "compile": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "tsx scripts/e2e.ts",
+    "store:shots": "tsx scripts/store-shots.ts",
     "perf": "tsx scripts/perf.ts",
     "gen:schema": "tsx scripts/gen-schema.ts",
     "gen:icons": "tsx scripts/gen-preset-icons.ts",
