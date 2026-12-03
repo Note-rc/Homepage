@@ -8,8 +8,8 @@
  * 运行：pnpm build && pnpm perf [--count 40] [--moves 90] [--css "<样式>"] [--profile] [--headed]
  * --headed 会弹出真实窗口（使用 GPU 渲染），数字比无头的软件渲染更接近真实体验
  */
-import { existsSync, mkdtempSync, readdirSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { existsSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium, type CDPSession, type Page } from 'playwright-core'
 import { SCHEMA_VERSION, type AppData, type Widget } from '../src/types/data'
@@ -29,14 +29,11 @@ const TRACE = process.argv.includes('--trace')
 const SEL = { item: '.grid-stack-item', dragging: '.ui-draggable-dragging', placeholder: '.grid-stack-placeholder' }
 
 function findChromium(): string {
-  const cache = join(homedir(), 'Library/Caches/ms-playwright')
-  const dir = readdirSync(cache).filter((d) => d.startsWith('chromium-')).sort().pop()!
-  const found = [
-    join(cache, dir, 'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'),
-    join(cache, dir, 'chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'),
-  ].find(existsSync)
-  if (!found) throw new Error('找不到 Chromium')
-  return found
+  const executable = chromium.executablePath()
+  if (!existsSync(executable)) {
+    throw new Error('找不到 Playwright Chromium，请先运行 pnpm exec playwright-core install chromium')
+  }
+  return executable
 }
 
 /** 铺满网格：小链接为主，混入链接组 / 时钟 / 待办 */

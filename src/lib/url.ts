@@ -31,7 +31,7 @@ export function urlKey(input: string): string {
     const url = new URL(SCHEME_RE.test(input) ? input : `https://${input}`)
     const host = url.hostname.toLowerCase().replace(/^www\./, '')
     const path = url.pathname.replace(/\/+$/, '')
-    return `${host}${path}${url.search}`
+    return `${host}${url.port ? `:${url.port}` : ''}${path}${url.search}`
   } catch {
     return input.trim().toLowerCase()
   }

@@ -5,8 +5,8 @@
  * 运行：pnpm build && pnpm e2e
  * 截图输出到系统临时目录下的 homepage-e2e/。
  */
-import { existsSync, mkdirSync, mkdtempSync, readdirSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+import { existsSync, mkdirSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium, type BrowserContext, type Page } from 'playwright-core'
 import { SCHEMA_VERSION, type AppData, type Widget } from '../src/types/data'
@@ -16,17 +16,11 @@ const SHOTS_DIR = join(tmpdir(), 'homepage-e2e')
 mkdirSync(SHOTS_DIR, { recursive: true })
 
 function findChromium(): string {
-  const cache = join(homedir(), 'Library/Caches/ms-playwright')
-  const dir = existsSync(cache) ? readdirSync(cache).filter((d) => d.startsWith('chromium-')).sort().pop() : undefined
-  if (!dir) throw new Error('找不到 Playwright 的 Chromium，请先安装')
-  const candidates = [
-    join(cache, dir, 'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'),
-    join(cache, dir, 'chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'),
-    join(cache, dir, 'chrome-linux64/chrome'),
-  ]
-  const found = candidates.find(existsSync)
-  if (!found) throw new Error(`在 ${dir} 里找不到 Chromium 可执行文件`)
-  return found
+  const executable = chromium.executablePath()
+  if (!existsSync(executable)) {
+    throw new Error('找不到 Playwright Chromium，请先运行 pnpm exec playwright-core install chromium')
+  }
+  return executable
 }
 
 const failures: string[] = []
@@ -275,6 +269,7 @@ async function run(context: BrowserContext): Promise<void> {
   await page.locator('.context-item', { hasText: '编辑…' }).click()
   check('右键「编辑…」打开链接编辑对话框', (await page.locator('.modal').count()) > 0)
   await page.keyboard.press('Escape')
+  await page.locator('.modal').waitFor({ state: 'detached' })
   await tile(page, 'C').locator('.tile').click({ button: 'right' })
   await page.locator('.context-item', { hasText: /^\s*删除$/ }).click()
   widgets = await storedWidgets(page)

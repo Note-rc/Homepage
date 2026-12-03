@@ -86,6 +86,30 @@ describe('GistProvider', () => {
     await expect(new GistProvider({ token: 't' }, () => {}).test()).rejects.toThrow('gist')
   })
 
+  it('截断内容从 raw_url 下载完整快照', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        id: 'g1', updated_at: 'now', history: [{ version: 'v1' }],
+        files: { [GIST_FILE]: { content: 'partial', truncated: true, raw_url: 'https://gist.example/raw' } },
+      })))
+      .mockResolvedValueOnce(new Response('{"complete":true}'))
+    vi.stubGlobal('fetch', fetchMock)
+    const provider = new GistProvider({ token: 't', gistId: 'g1' }, () => {})
+    await expect(provider.pull()).resolves.toEqual({ data: '{"complete":true}', revision: 'v1' })
+    expect(fetchMock).toHaveBeenLastCalledWith('https://gist.example/raw')
+  })
+
+  it('完整快照下载 HTTP 失败时报告状态，不返回错误页内容', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        id: 'g1', updated_at: 'now',
+        files: { [GIST_FILE]: { truncated: true, raw_url: 'https://gist.example/raw' } },
+      })))
+      .mockResolvedValueOnce(new Response('upstream error', { status: 502 })))
+    const provider = new GistProvider({ token: 't', gistId: 'g1' }, () => {})
+    await expect(provider.pull()).rejects.toThrow('502')
+  })
+
   it('401 提示 Token 无效', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 401 })))
     await expect(new GistProvider({ token: 'bad' }, () => {}).test()).rejects.toThrow('Token')

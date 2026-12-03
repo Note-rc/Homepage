@@ -13,7 +13,6 @@
     "compile": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "tsx scripts/e2e.ts",
-    "store:shots": "tsx scripts/store-shots.ts",
     "perf": "tsx scripts/perf.ts",
     "gen:schema": "tsx scripts/gen-schema.ts",
     "gen:icons": "tsx scripts/gen-preset-icons.ts",
@@ -42,5 +41,10 @@
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "wxt": "^0.21.5"
+  },
+  "license": "MIT",
+  "packageManager": "pnpm@12.14.0",
+  "engines": {
+    "node": ">=22.19.0 <23"
   }
 }

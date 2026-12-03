@@ -1,13 +1,12 @@
 /**
- * 生成扩展自身的图标（工具栏 / 扩展管理页 / 商店用）。
+ * 生成扩展自身的图标（工具栏 / 扩展管理页）。
  * 不依赖图像库：有向距离场画圆角矩形 + 超采样抗锯齿，再手写 PNG。
  *
  * 设计：靛蓝→蓝色渐变底上的三块白色「便当格」，对应新标签页的磁贴布局。
- * Chrome Web Store 要求：方形图标内容约 96×96，四周各留 16px 透明边距（总计 128×128）；
+ * 图标设计：方形图标内容约 96×96，四周各留 16px 透明边距（总计 128×128）；
  * 不要画外框、不要大阴影；在浅色 / 深色底上都要能看清。
  *
  * 运行：pnpm gen:icons:app
- * 额外输出：docs/chrome-web-store/store-icon-128.png（Dashboard 上传用）
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -47,7 +46,7 @@ function sdRoundRect(px: number, py: number, x0: number, y0: number, x1: number,
 
 /**
  * 内容区相对整张画布的边距比例。
- * 128：按商店规范约 16/128；越小的尺寸略收紧，避免工具栏上糊成一团。
+ * 128：透明边距约 16/128；越小的尺寸略收紧，避免工具栏上糊成一团。
  */
 function contentInset(size: number): number {
   if (size >= 128) return 16 / 128
@@ -78,7 +77,7 @@ function layoutTiles(size: number): { tiles: Tile[]; radius: number; plateRadius
 function samplePixel(u: number, v: number, size: number): [number, number, number, number] {
   const inset = contentInset(size)
   const span = 1 - 2 * inset
-  // 画布坐标 → 内容区 0~1；内容区外全透明（商店要求的 padding）
+  // 画布坐标 → 内容区 0~1；内容区外全透明（图标的透明边距）
   const cu = (u - inset) / span
   const cv = (v - inset) / span
   if (cu < 0 || cv < 0 || cu > 1 || cv > 1) return [0, 0, 0, 0]
@@ -196,16 +195,10 @@ function encodePng(size: number): Buffer {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const outDir = resolve(root, 'src/public/icon')
-const storeDir = resolve(root, 'docs/chrome-web-store')
 mkdirSync(outDir, { recursive: true })
-mkdirSync(storeDir, { recursive: true })
 
 for (const size of SIZES) {
   const file = resolve(outDir, `${size}.png`)
   writeFileSync(file, encodePng(size))
   console.log(`已生成 ${file}`)
 }
-
-const storeIcon = encodePng(128)
-writeFileSync(resolve(storeDir, 'store-icon-128.png'), storeIcon)
-console.log(`已生成 ${resolve(storeDir, 'store-icon-128.png')}（Dashboard Store icon）`)

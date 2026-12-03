@@ -90,6 +90,7 @@ export class GistProvider implements SyncProvider {
     let content = file.content ?? ''
     if (file.truncated && file.raw_url) {
       const raw = await fetch(file.raw_url)
+      if (!raw.ok) throw new Error(t('读取 Gist 失败（{status}）', { status: raw.status }))
       content = await raw.text()
     }
     return content.trim() ? { data: content, revision: this.revisionOf(gist) } : null

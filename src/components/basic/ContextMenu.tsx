@@ -118,7 +118,7 @@ export function ContextMenuHost() {
       left: Math.max(8, Math.min(menu.x, window.innerWidth - width - 8)),
       top: Math.max(8, Math.min(wantedTop, window.innerHeight - height - 8)),
     })
-    ref.current.focus()
+    ref.current.focus({ preventScroll: true })
   }, [menu])
 
   useEffect(() => {
@@ -132,20 +132,30 @@ export function ContextMenuHost() {
         close()
       }
     }
+    const openedScrollX = window.scrollX
+    const openedScrollY = window.scrollY
+    const onScroll = (e: Event) => {
+      // 长菜单内滚动或键盘聚焦菜单项时，应保留菜单；页面滚动才关闭。
+      if (e.target instanceof Node && ref.current?.contains(e.target)) return
+      // 打开前已发生的页面滚动可能延迟派发，不应关闭刚打开的菜单。
+      if ((e.target === document || e.target === window)
+        && window.scrollX === openedScrollX && window.scrollY === openedScrollY) return
+      close()
+    }
     // 在别处再次右键：先关闭，新元素的处理函数随后会打开它自己的菜单
     window.addEventListener('mousedown', onDown, true)
     window.addEventListener('contextmenu', onDown, true)
     window.addEventListener('keydown', onKey, true)
     window.addEventListener('blur', close)
     window.addEventListener('resize', close)
-    window.addEventListener('scroll', close, true)
+    window.addEventListener('scroll', onScroll, true)
     return () => {
       window.removeEventListener('mousedown', onDown, true)
       window.removeEventListener('contextmenu', onDown, true)
       window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('blur', close)
       window.removeEventListener('resize', close)
-      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('scroll', onScroll, true)
     }
   }, [menu, close])
 
