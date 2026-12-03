@@ -3,6 +3,7 @@
 ## 仓库内已完成
 
 - [x] Manifest V3、图标、中英 `_locales`
+- [x] 商店 Store icon（128×128，含透明边距）：[`store-icon-128.png`](./store-icon-128.png)
 - [x] 英文 `description` ≤ 132 字符（有测试锁死）
 - [x] 隐私政策页面：[`privacy-policy.html`](./privacy-policy.html)
 - [x] 商店文案 / 权限理由 / 审核说明：[`LISTING.md`](./LISTING.md)

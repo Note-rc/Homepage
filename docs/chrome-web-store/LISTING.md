@@ -59,7 +59,7 @@ Primary category: **Productivity**
 
 | 素材 | 规格 | 说明 |
 | --- | --- | --- |
-| Store icon | 128×128 PNG | 用 `src/public/icon/128.png` |
+| Store icon | 128×128 PNG | [`store-icon-128.png`](./store-icon-128.png)（96×96 内容 + 16px 透明边距，符合商店规范；`pnpm gen:icons:app` 可重生成） |
 | Screenshots | 1280×800，最多 5 张 | 已生成：[`screenshots/`](./screenshots/)，`pnpm store:shots` 可重拍 |
 | Small promo（可选） | 440×280 | 提高推荐位曝光 |
 | Marquee（可选） | 1400×560 | 同上 |
